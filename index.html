@@ -35,53 +35,64 @@
        the wrong edition, no layout shift from swapped text.
 
        Precedence (highest first):
-         1. ?region=ca|us  — explicit, persisted, locks the value
-         2. localStorage   — a previous explicit choice, or a cache of
-                             an inferred result
-         3. heuristic      — IANA timezone / language region (offline,
-                             zero network, correct for a recruiter on a
-                             Canadian laptop)
-         4. IP geolocation — deferred to stage 2, never blocks paint
+         1. ?region=ca|us  — explicit; persisted; locks the value
+         2. localStorage   — an explicit choice made via the toggle
+         3. heuristic      — IANA timezone / language region (offline)
+         4. IP geolocation — stage 2, promotes us -> ca only
          5. default        — "us"
+
+       Only a human choice is ever persisted. Caching the heuristic
+       pinned visitors to whichever region they happened to arrive
+       from first, which is the opposite of what it was for.
        ============================================================ */
     (function () {
       var KEY = "me-region";
-      var CA_ZONES = {
-        "America/Toronto": 1, "America/Vancouver": 1, "America/Edmonton": 1,
-        "America/Winnipeg": 1, "America/Regina": 1, "America/Halifax": 1,
-        "America/St_Johns": 1, "America/Moncton": 1, "America/Thunder_Bay": 1,
-        "America/Nipigon": 1, "America/Rainy_River": 1, "America/Atikokan": 1,
-        "America/Glace_Bay": 1, "America/Goose_Bay": 1, "America/Iqaluit": 1,
-        "America/Rankin_Inlet": 1, "America/Resolute": 1, "America/Yellowknife": 1,
-        "America/Cambridge_Bay": 1, "America/Inuvik": 1, "America/Whitehorse": 1,
-        "America/Dawson": 1, "America/Dawson_Creek": 1, "America/Creston": 1,
-        "America/Fort_Nelson": 1, "America/Pangnirtung": 1, "America/Swift_Current": 1
-      };
 
-      function readStore() {
-        try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; }
-      }
-      function writeStore(v, src) {
-        try { localStorage.setItem(KEY, JSON.stringify({ v: v, src: src })); } catch (e) { }
+      /* Canonical zones plus the legacy Canada/* aliases that some
+         engines still return unresolved. */
+      var CA_ZONES = {};
+      ("America/Toronto America/Vancouver America/Edmonton America/Winnipeg " +
+        "America/Regina America/Halifax America/St_Johns America/Moncton " +
+        "America/Thunder_Bay America/Nipigon America/Rainy_River America/Atikokan " +
+        "America/Glace_Bay America/Goose_Bay America/Iqaluit America/Rankin_Inlet " +
+        "America/Resolute America/Yellowknife America/Cambridge_Bay America/Inuvik " +
+        "America/Whitehorse America/Dawson America/Dawson_Creek America/Creston " +
+        "America/Fort_Nelson America/Pangnirtung America/Swift_Current " +
+        "America/Montreal America/Coral_Harbour " +
+        "Canada/Eastern Canada/Central Canada/Mountain Canada/Pacific " +
+        "Canada/Atlantic Canada/Newfoundland Canada/Saskatchewan Canada/Yukon " +
+        "Canada/East-Saskatchewan")
+        .split(" ").forEach(function (z) { CA_ZONES[z] = 1; });
+
+      /* Zones that carry no location information. A hardened browser
+         reports UTC wherever the person actually is, so treating UTC
+         as a real answer would pin a Canadian visitor to the US. */
+      function isOpaqueZone(tz) {
+        return !tz || /^(UTC|UCT|GMT|Zulu|Etc\/)/i.test(tz);
       }
 
-      /* Detect a Canadian signal without any network request. Returns
-         "ca" | "us" | null (null = inconclusive, defer to stage 2). */
+      function readExplicit() {
+        try {
+          var o = JSON.parse(localStorage.getItem(KEY) || "null");
+          if (o && o.src === "explicit" && (o.v === "ca" || o.v === "us")) return o.v;
+        } catch (e) { }
+        return null;
+      }
+      function writeExplicit(v) {
+        try { localStorage.setItem(KEY, JSON.stringify({ v: v, src: "explicit" })); } catch (e) { }
+      }
+
+      /* "ca" | "us" | null (null = genuinely no signal) */
       function heuristic() {
         try {
           var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-          if (tz) {
-            if (CA_ZONES[tz]) return "ca";
-            /* Any other resolvable zone is a real answer, not a gap —
-               a Detroit recruiter on America/Detroit should get US. */
-            return "us";
-          }
+          if (!isOpaqueZone(tz)) return CA_ZONES[tz] ? "ca" : "us";
         } catch (e) { }
         try {
           var lang = navigator.language || "";
           if (typeof Intl.Locale === "function") {
-            var region = new Intl.Locale(lang).region;
-            if (region) return region === "CA" ? "ca" : "us";
+            var r = new Intl.Locale(lang).region;
+            if (r && r !== "001") return r === "CA" ? "ca" : "us";
           }
           if (/[-_]CA$/i.test(lang)) return "ca";
           if (/[-_]US$/i.test(lang)) return "us";
@@ -89,20 +100,18 @@
         return null;
       }
 
-      /* Resolve synchronously. */
-      var region = "us", source = "default", inconclusive = false;
-      var stored = readStore();
       var param = null;
       try { param = new URLSearchParams(location.search).get("region"); } catch (e) { }
+      if (param === "ca" || param === "us") writeExplicit(param);
 
-      if (param === "ca" || param === "us") {
-        region = param; source = "explicit"; writeStore(region, source);
-      } else if (stored && (stored.v === "ca" || stored.v === "us")) {
-        region = stored.v; source = stored.src || "explicit";
+      var explicit = readExplicit();
+      var region, source;
+      if (explicit) {
+        region = explicit; source = "explicit";
       } else {
         var guess = heuristic();
-        if (guess) { region = guess; source = "heuristic"; writeStore(region, source); }
-        else { inconclusive = true; }
+        region = guess || "us";
+        source = guess ? "heuristic" : "default";
       }
 
       document.documentElement.setAttribute("data-region", region);
@@ -116,10 +125,10 @@
         document.documentElement.setAttribute("data-theme", theme === "vellum" ? "vellum" : "blueprint");
       } catch (e) { }
 
-      /* Hand the state to the body scripts without a second localStorage read.
-         deferred is true only when the heuristic genuinely had no answer —
-         that is the sole case where a network round-trip is justified. */
-      window.__REGION__ = { region: region, source: source, deferred: inconclusive };
+      /* Stage 2 runs whenever the visitor has not made an explicit
+         choice — the heuristic can be fooled by a VPN or a hardened
+         browser, and the IP check is the only way to recover. */
+      window.__REGION__ = { region: region, source: source, deferred: !explicit };
     })();
   </script>
   <style>
@@ -3355,7 +3364,7 @@
             <h2 class="reveal" data-delay="1">I build websites where the design intent <em>survives production.</em>
             </h2>
             <p class="cover-sub reveal" data-delay="2">Senior web architect with 10 years spanning mission-driven
-              nonprofits and independent consulting engagements. Builds custom themes, plugins, Gutenberg blocks, and
+              nonprofits and independent project work. Builds custom themes, plugins, Gutenberg blocks, and
               Elementor components across WordPress and headless stacks — grounded in content modeling (CPT/ACF, Django
               models, Wagtail StreamField), structured data (JSON-LD, schema.org), and WCAG 2.2 AA. Full-stack: PHP,
               Python, MySQL, PostgreSQL, Docker, Git CI/CD, GA4/GTM, SEO/AEO, and Core Web Vitals. Translates Figma
@@ -3428,8 +3437,8 @@
               <div class="stat reveal"><b>10 YRS</b><span>Dev · analytics · marketing · design</span></div>
               <div class="stat reveal" data-delay="1"><b>10+</b><span>Fully operational builds shipped</span>
               </div>
-              <div class="stat reveal" data-delay="2"><b>8</b><span>Verticals: legal, edu, health, sports, hospitality,
-                  creative, music, outdoors</span>
+              <div class="stat reveal" data-delay="2"><b>12+</b><span>Verticals: legal, edu, health, sports, hospitality,
+                  art, apparel, food, craft, music, outdoors</span>
               </div>
               <div class="stat reveal" data-delay="3"><b>39 CR</b><span>Computer Science + HCI concentration</span>
               </div>
@@ -3460,15 +3469,17 @@
               <div class="job-head">
                 <div>
                   <h3>Independent Web Architect</h3>
-                  <div class="org">Self-employed · delivering via Upwork</div>
+                  <div class="org">Self-employed · Independent project work</div>
                 </div>
                 <span class="dates">10/2025 → NOW</span>
               </div>
               <div class="loc">REMOTE</div>
+              <p style="margin-top:var(--sp-3);color:var(--ink-soft);font-size:var(--fs-sm)">Intentional skill-elevation period: built 10+ fully-operational builds across legal, education, healthcare, and sports verticals, plus e-commerce design prototypes; developed a SPA-to-CMS conversion pipeline (WordPress / Wagtail); active Shopify/Liquid commerce design practice. Returning to staff roles with demonstrably broader CMS architecture and deeper PHP capability.</p>
               <ul>
-                <li>Designed and built 10+ fully-operational builds across legal, education, healthcare, sports,
-                  and architecture verticals — each with multi-step intake workflows, consent-gated submissions,
-                  eSignature integration, and industry-specific copywriting.</li>
+                <li>Designed and built 10+ fully-operational builds across legal, education, healthcare, and sports
+                  verticals — each with multi-step intake workflows, consent-gated submissions, eSignature
+                  integration, and industry-specific copywriting — plus e-commerce design prototypes (designs only,
+                  not operational commerce).</li>
                 <li>Developed a SPA to CMS conversion pipeline enabling rapid deployment of static HTML
                   builds into production WordPress or Wagtail instances.</li>
                 <li>Active ecommerce prototype development targeting Shopify/Liquid, extending CMS architecture skills
@@ -3483,28 +3494,24 @@
               <div class="job-head">
                 <div>
                   <h3>Web Development Analyst / Web Designer</h3>
-                  <div class="org">Casualty Actuarial Society</div>
+                  <div class="org">Casualty Actuarial Society — professional membership association</div>
                 </div>
                 <span class="dates">11/2021 – 10/2025</span>
               </div>
-              <div class="loc">ARLINGTON, VA</div>
+              <div class="loc">ARLINGTON, VA · HYBRID, THEN FULLY REMOTE</div>
               <ul>
-                <li>Maintained 11 WordPress websites (Gutenberg, Elementor, ACF, Classic Editor) — handling content
-                  updates,
-                  plugin management, security updates, and weekly email membership communications through a helpdesk
-                  ticketing system.</li>
+                <li>Maintained an 11-site WordPress estate (9-site multisite network + 2 standalone sites; Gutenberg, Elementor, ACF, Classic Editor) — handling content updates, plugin management, security updates, and weekly email membership communications through a helpdesk ticketing system.</li>
+                <li>Higher Logic: produced member email newsletters and membership communications; managed the member community. EventScribe: administration and general support for the staff-owned conference agenda platform.</li>
                 <li>Designed a reusable microsite template adopted across 5 annual signature events; authored a web
                   component
                   specification document for vendor handoff and internal stakeholder review. Managed the external
                   development
                   vendor through spec, build, QA, and launch — the template remains in production after departure.</li>
                 <li>Identified and remediated a remote script execution vulnerability embedding spam on a live page;
-                  implemented MFA across the user base and performed manual SQL database password resets (MD5
-                  encryption).
+                  implemented MFA across the user base and forced credential resets across the membership database.
                   Managed Sucuri WAF, malware scanning, and security hardening.</li>
                 <li>Coached the editorial team to self-publish their quarterly publication through the WordPress admin,
-                  reducing IT helpdesk ticket volume by 60%. Spearheaded Drupal editorial workflow automation, reducing
-                  editorial handling time by 60% per release cycle.</li>
+                  reducing IT helpdesk ticket volume by 60%. Spearheaded Drupal editorial workflow automation.</li>
                 <li>Led the migration of 11 sites from Google Analytics Universal to GA4; built recurring Looker Studio
                   dashboards for stakeholder reporting. Explored the GA4 Dashboard API to create an in-WordPress admin
                   reporting plugin.</li>
@@ -3515,6 +3522,7 @@
                   stakeholders.</li>
               </ul>
               <div class="job-tags"><span class="tag">WordPress</span><span class="tag">Drupal</span><span
+                  class="tag">Higher Logic</span><span class="tag">EventScribe</span><span
                   class="tag">GA4 · Looker</span><span class="tag">Git · CI/CD</span><span
                   class="tag">Docker</span><span class="tag">DDEV</span><span class="tag">Pantheon</span><span
                   class="tag">Twig · Timber v2</span><span class="tag">ACF Fields</span><span
@@ -3567,24 +3575,24 @@
                 <p style="font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:var(--sp-3)">
                   PDF version of the full resume — suitable for printing, attaching to applications, or filing.
                 </p>
-                <a class="btn btn-primary" href="documents/resume.pdf" target="_blank" download>
+                <a class="btn btn-primary" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank" download>
                   Download Resume <span class="arrow" aria-hidden="true">↓</span>
                 </a>
               </div>
             </aside>
             <div class="reveal" data-delay="1" style="display:grid;gap:var(--sp-3);align-content:start">
               <div class="resume-embed">
-                <object data="documents/resume.pdf" type="application/pdf" class="resume-pdf" aria-label="Resume PDF">
+                <object data="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link type="application/pdf" class="resume-pdf" aria-label="Resume PDF">
                   <p>Your browser doesn't support embedded PDFs.
-                    <a href="documents/resume.pdf" target="_blank">Download the resume instead</a>.
+                    <a href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank">Download the resume instead</a>.
                   </p>
                 </object>
               </div>
               <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
-                <a class="btn btn-primary" href="documents/resume.pdf" target="_blank" download>
+                <a class="btn btn-primary" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank" download>
                   Download <span class="arrow" aria-hidden="true">↓</span>
                 </a>
-                <a class="btn btn-ghost" href="documents/resume.pdf" target="_blank">
+                <a class="btn btn-ghost" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank">
                   Open in New Tab <span class="arrow" aria-hidden="true">→</span>
                 </a>
               </div>
@@ -3615,7 +3623,7 @@
                 System</button>
               <button class="wt-tab" role="tab" aria-selected="false" data-wt="3" id="wtTab3">Content &amp; SEO
                 Architecture</button>
-              <button class="wt-tab is-pending" role="tab" aria-selected="false" data-wt="4" id="wtTab4">Event
+              <button class="wt-tab" role="tab" aria-selected="false" data-wt="4" id="wtTab4">Event
                 Microsite</button>
             </div>
             <article class="wt-card" id="wtCard" aria-labelledby="wtCardTitle">
@@ -3719,13 +3727,13 @@
               </button>
               <div class="detail-stack">
                 <span>WordPress</span><span>Custom Post Types (CPT)</span><span>Carbon Fields</span><span>Timber V2
-                  (Twig)</span><span>Vue.js</span><span>REST API</span><span>eSignature</span><span>GA4/GTM</span>
+                  (Twig)</span><span>Nuxt 4 + Pinia</span><span>REST API</span><span>eSignature</span><span>GA4/GTM</span>
               </div>
               <div class="detail-narrative">A forensic audit of the live site — 2010 theme, ten-plus plugins,
                 unencrypted forms carrying student data — produced a documented recommendation: <strong>full rebuild
                   over incremental fix</strong>. Patches would consume 60–70% of the effort and leave a
                 fifteen-year-old foundation. Every structural choice is captured in an eight-decision Architecture
-                Decision Record — <strong>the client goes from maintaining a plugin collection to owning a software
+                Decision Record — <strong>the business goes from maintaining a plugin collection to owning a software
                   product</strong>. The rebuild delivers a secure family portal, a GA4 analytics console, and a
                 zero-maintenance holiday theming system — detailed in Details 02–04.
               </div>
@@ -3890,6 +3898,91 @@
                   Demo</a>
                 <a href="documents/dolphin-case-study.html" class="js-doc-link" data-doc-set="dolphin" data-doc="0">View
                   Case Study</a>
+              </div>
+            </article>
+
+            <!-- Detail 06 · Association Web Operations — CAS staff role -->
+            <article class="proj-detail reveal" data-delay="4">
+              <div class="detail-header">
+                <span class="detail-num">Detail 06</span>
+                <span class="detail-status">● Staff role · 4 yrs</span>
+              </div>
+              <div class="detail-name">Association Web Operations — Casualty Actuarial Society</div>
+              <div class="detail-thumbs">
+                <button type="button" class="detail-thumb"
+                  aria-label="Enlarge screenshot: CAS event microsite homepage, full page">
+                  <img src="documents/graphics/microsite.png"
+                    alt="Full-page capture of the CAS event microsite homepage built from the reusable template"
+                    loading="lazy" style="object-position:top;">
+                </button>
+                <button type="button" class="detail-thumb" aria-label="Enlarge graphic: CAS spring meeting reveal">
+                  <img src="documents/graphics/cas_spring_reveal.png" alt="CAS spring meeting promotional graphic"
+                    loading="lazy">
+                </button>
+              </div>
+              <div class="detail-stack"><span>WordPress Multisite</span><span>Gutenberg · Elementor · ACF</span><span>Drupal</span><span>Higher
+                  Logic</span><span>EventScribe</span><span>GA4 · Looker</span><span>Sucuri</span></div>
+              <div class="detail-narrative">Four years running the web estate of a professional membership
+                association: <strong>11 WordPress sites</strong> (9-site multisite + 2 standalone) with a steady queue
+                of staff edit requests via helpdesk ticketing; <strong>Higher Logic</strong> member newsletters,
+                membership communications and community management; administration and support for the staff-owned
+                <strong>EventScribe</strong> conference agenda. Coached editors to self-publish the quarterly
+                publication (<strong>60% helpdesk ticket reduction</strong>); designed the reusable microsite template adopted
+                across <strong>5 annual signature events</strong> and managed the external vendor spec → build → QA →
+                launch; remediated a live-page script-execution vulnerability and rolled out MFA; led the
+                <strong>UA → GA4 migration</strong> with recurring Looker Studio dashboards.</div>
+              <div class="detail-deliverables-label">Deliverables</div>
+              <ul class="detail-deliverables">
+                <li>Microsite template ×5 events</li>
+                <li>Editorial self-publish workflow</li>
+                <li>Vendor component spec</li>
+                <li>GA4 migration + dashboards</li>
+                <li>Security remediation + MFA</li>
+              </ul>
+              <div class="detail-links">
+                <a href="blog/EventMicrosite.html" class="js-viewer-link" data-file="blog/EventMicrosite.html"
+                  data-title="Event Microsite Template Design">Microsite Walkthrough</a>
+                <a href="blog/EditorialWorkFlow.html" class="js-viewer-link" data-file="blog/EditorialWorkFlow.html"
+                  data-title="Editorial Workflow Automation">Editorial Workflow</a>
+                <a href="documents/acca-estate-operating-plan.html" class="js-viewer-link"
+                  data-file="documents/acca-estate-operating-plan.html" data-title="ACCA Estate Operating Plan">Sample
+                  Operating Plan (ACCA)</a>
+              </div>
+            </article>
+
+            <!-- Detail 07 · Estate Operations Console — reference build -->
+            <article class="proj-detail reveal" data-delay="5">
+              <div class="detail-header">
+                <span class="detail-num">Detail 07</span>
+                <span class="detail-status">● Reference build</span>
+              </div>
+              <div class="detail-name">Estate Operations Console — ACCA (reference build)</div>
+              <div class="detail-stack"><span>Vanilla JS · Zero Deps</span><span>Queue Board</span><span>Calendar
+                  Rail</span><span>Link-Integrity Gate</span><span>Publish Pre-flight</span><span>Audit Trail</span></div>
+              <div class="detail-narrative">A single-file reference build of the operating model for a five-property
+                association estate: an edit-request queue with triage classes, an editorial-calendar rail (the
+                <strong>Dec 31 early-bird window verified live</strong>), a link-integrity gate seeded with audited
+                expired URLs, a <strong>five-check publish pre-flight</strong> that blocks publishing until desktop,
+                mobile, forms, tracking and redirects are confirmed, and an audit trail of every action. Mock feeds
+                with honest evidence tags (<strong>VERIFIED 12-14 / PRIOR 12-11</strong>) — it demonstrates the
+                in-house half of the vendor line: the work I absorb before it becomes agency backlog. Phase 2 parked:
+                directory eligibility ledger, rollover sweep automation.</div>
+              <div class="detail-deliverables-label">Deliverables</div>
+              <ul class="detail-deliverables">
+                <li>Queue board + triage</li>
+                <li>Calendar rail</li>
+                <li>Link-integrity gate</li>
+                <li>Publish pre-flight</li>
+                <li>Audit trail</li>
+                <li>Evidence tags</li>
+              </ul>
+              <div class="detail-links">
+                <a href="documents/acca-estate-console.html" class="js-viewer-link"
+                  data-file="documents/acca-estate-console.html" data-title="Estate Operations Console">Open
+                  Console</a>
+                <a href="documents/acca-estate-operating-plan.html" class="js-viewer-link"
+                  data-file="documents/acca-estate-operating-plan.html" data-title="ACCA Estate Operating Plan">Operating
+                  Plan</a>
               </div>
             </article>
 
@@ -4077,7 +4170,11 @@
             { n: "Gutenberg", note: "WordPress block editor · custom blocks · ACF blocks", k: ["wordpress", "blocks", "acf", "editor", "php"] },
             { n: "Wagtail StreamField", note: "structured content · block-based layouts", k: ["wagtail", "django", "python", "cms", "blocks"] },
             { n: "PHP", note: "object-oriented · WordPress/Drupal ecosystem", k: ["php", "server-side", "backend"] },
-            { n: "Editorial workflow design", note: "CMS authoring flows · content governance", k: ["cms", "content", "publishing", "workflow"] }]
+            { n: "Editorial workflow design", note: "CMS authoring flows · content governance", k: ["cms", "content", "publishing", "workflow"] },
+            { n: "Higher Logic", note: "member newsletters · membership communications · community management · CAS", k: ["higher-logic", "cms", "association", "membership", "community"] },
+            { n: "EventScribe", note: "administration & general support · staff-owned conference agendas · CAS", k: ["eventscribe", "events", "conference", "agenda", "association"] },
+            { n: "Membership & association websites", note: "CAS · ARTBA · Special Olympics — 6+ years", k: ["association", "membership", "nonprofit", "cms"] },
+            { n: "Editorial calendars & content governance", note: "publishing cadence · issue & banner rotation · content retirement", k: ["editorial", "calendar", "content", "governance", "publishing"] }]
         },
         {
           id: "K-2", cat: "Frontend", items: [
@@ -4089,7 +4186,8 @@
             { n: "Jinja", note: "Django templating", k: ["python", "django", "templating"] },
             { n: "Twig / Timber", note: "Drupal / WordPress templating", k: ["php", "drupal", "craft", "templating", "timber", "wordpress"] },
             { n: "Liquid", note: "Shopify templating", k: ["shopify", "templating", "ecommerce"] },
-            { n: "Figma", note: "design handoff · prototyping · production", k: ["figma", "design", "ui", "ux", "prototype"] }]
+            { n: "Figma", note: "design handoff · prototyping · production", k: ["figma", "design", "ui", "ux", "prototype"] },
+            { n: "Adobe Illustrator · Photoshop", note: "brand assets · image editing · production graphics", k: ["adobe", "illustrator", "photoshop", "design", "assets", "image-editing"] }]
         },
         {
           id: "K-3", cat: "DevOps & Hosting", items: [
@@ -4108,7 +4206,8 @@
             { n: "MVC / MVT", note: "application architecture patterns", k: ["architecture", "pattern", "model-view", "django", "laravel"] },
             { n: "Multi-property publishing estates", note: "one codebase, many sites", k: ["multisite", "cms", "enterprise", "scalability"] },
             { n: "eSignature integration", note: "consent-gated intake flows", k: ["esign", "signature", "consent", "legal"] },
-            { n: "Payment / intake workflows", note: "multi-step forms · gateways", k: ["payment", "checkout", "gateway", "forms", "stripe", "square"] }]
+            { n: "Payment / intake workflows", note: "multi-step forms · gateways", k: ["payment", "checkout", "gateway", "forms", "stripe", "square"] },
+            { n: "Campaign landing pages & microsites", note: "event templates · conversion-focused builds", k: ["landing-pages", "microsites", "campaigns", "forms", "conversion"] }]
         },
         {
           id: "K-4", cat: "SEO & Schema", items: [
@@ -4118,7 +4217,9 @@
             { n: "GA Dashboard API", note: "in-CMS reporting", k: ["api", "analytics", "reporting", "google-api"] },
             { n: "Google Search Console", note: "index monitoring · performance reports", k: ["search-console", "gsc", "seo", "indexing", "search"] },
             { n: "SEMrush", note: "competitive analysis · keyword research", k: ["semrush", "seo", "keywords", "competitive", "audit"] },
-            { n: "Technical SEO", note: "structured data · JSON-LD · schema.org · SEO/AEO · Core Web Vitals", k: ["seo", "pagespeed", "lighthouse", "search", "json-ld", "schema", "aeo"] }]
+            { n: "Technical SEO", note: "structured data · JSON-LD · schema.org · SEO/AEO · Core Web Vitals", k: ["seo", "pagespeed", "lighthouse", "search", "json-ld", "schema", "aeo"] },
+            { n: "Conversion tracking", note: "GA4/GTM events · form & funnel measurement", k: ["conversion", "tracking", "ga4", "gtm", "funnel", "forms"] },
+            { n: "Redirects & link integrity", note: "301 maps · broken-link audits · content retirement", k: ["redirects", "301", "links", "seo", "audit", "broken-links"] }]
         },
         {
           id: "K-5", cat: "Performance", items: [
@@ -4140,7 +4241,7 @@
       const PROJECTS = [
         { id: "P-01", title: "Root & Bloom Psychiatry", desc: "Whole-person telehealth psychiatry prototype for a fictional Utah practice — circadian five-phase ambient design system with night mode, serial-essay journal with series progress, Care-Lane insurance/cash compass, and a client-side eight-question Root-Cause Reflection Map.", tags: ["Healthcare", "Design system", "SPA"], v: "Health", file: "RootAndBloom.html", preview: "screenshots/rootandbloom.png" },
         { id: "P-02", title: "Sons of Quixote", desc: "Movement platform for a chorus of fathers in propria persona — protest broadside, documentary film, interactive chorus wall, dispatch newsletter, and grassroots intake.", tags: ["Legal", "Intake workflow", "eSignature"], v: "Legal", file: "DonQuixote.html", preview: "screenshots/donquixote.png" },
-        { id: "P-03", title: "Dolphin Academic Prep", staticDetail: true, desc: "Full brand and secure portal for a 6-location tutoring network — 1-on-1 coaching methodology, family portal with eSignatures and scheduling, across six NYC-area centers.", tags: ["Education", "Family portal", "FERPA-minded"], v: "Education", file: "DolphinAcademicPrep.html", preview: "screenshots/dolphinacademicprep.png", report: "DolphinAcademicPrep-report.html", liveSite: null, stack: ["WordPress", "Custom Post Types (CPT)", "Carbon Fields", "Timber V2 (Twig)", "Vue.js", "REST API", "eSignature", "GA4/GTM"], deliverables: ["Forensic site audit", "Interactive prototype", "Component spec document", "Administrator guide", "Live CMS build"], narrative: "A full CMS integration for an education client, delivered through a <strong>forensic audit → prototype → CPT architecture → turnkey production</strong> pipeline. The project included a <strong>custom Vue.js help desk ticketing plugin</strong> — replicating the same support-ticket workflow I managed at CAS, now packaged as a reusable WordPress plugin. Multi-step e-signature intake forms, a calendar-driven holiday capsule system, and a family portal with encrypted document vault round out the build. The support-ticket workflow managed at CAS later became a standalone build — see the TA Help Desk card (Detail 01)." },
+        { id: "P-03", title: "Dolphin Academic Prep", staticDetail: true, desc: "Full brand and secure portal for a 6-location tutoring network — 1-on-1 coaching methodology, family portal with eSignatures and scheduling, across six NYC-area centers.", tags: ["Education", "Family portal", "FERPA-minded"], v: "Education", file: "DolphinAcademicPrep.html", preview: "screenshots/dolphinacademicprep.png", report: "DolphinAcademicPrep-report.html", liveSite: null, stack: ["WordPress", "Custom Post Types (CPT)", "Carbon Fields", "Timber V2 (Twig)", "Nuxt 4 + Pinia", "REST API", "eSignature", "GA4/GTM"], deliverables: ["Forensic site audit", "Interactive prototype", "Component spec document", "Administrator guide", "Live CMS build"], narrative: "A full CMS integration for a real education business, produced as an unsolicited proposal build — no client contract — through a <strong>forensic audit → prototype → CPT architecture → turnkey production</strong> pipeline, ready for the business to go live with. The project included a <strong>custom Nuxt 4 help desk ticketing plugin</strong> — replicating the same support-ticket workflow I managed at CAS, now packaged as a reusable WordPress plugin. Multi-step e-signature intake forms, a calendar-driven holiday capsule system, and a family portal with encrypted document vault round out the build. The support-ticket workflow managed at CAS later became a standalone build — see the TA Help Desk card (Detail 01)." },
         { id: "P-04", title: "TA Help Desk", staticDetail: true, desc: "Custom WordPress help desk plugin with its own relational schema, category-to-queue routing, priority-driven 24/48/72-hour SLA engine, role-based access and audit trail — fronted by a Nuxt 4 agent console.", tags: ["Ticketing", "SLA engine", "RBAC"], v: "Public health", file: null, preview: "screenshots/helpdesk-console.png", liveSite: "https://wp.marho.app/helpdesk/", stack: ["WordPress Plugin", "Custom Tables · PDO/MariaDB", "REST helpdesk/v1", "Nuxt 4 + Pinia", "SLA 24/48/72h", "Role-Based Access", "Audit Trail"], deliverables: ["Relational schema (6 tables)", "Category → queue routing", "24/48/72h SLA engine", "Role-based access + audit trail", "Nuxt 4 agent console", "117 runtime assertions"], narrative: "Built from both sides of the counter: at CAS I ran membership communications through a help desk workflow and <strong>cut IT ticket volume 60%</strong> by fixing the process rather than the tooling. The plugin is the other side — <strong>its own relational schema</strong>, routing, priority-driven SLA clocks and an audit trail, fronted by a Nuxt agent console. The public deployment is a demonstration build seeded with mock data matched to the patterns inferred for this assignment." },
         { id: "P-05", title: "Pódio Sports", desc: "Full brand and athlete showcase for a Portuguese sports agency — roster with search, compare, and season tracking across football, surfing, motorsport, and track & field.", tags: ["Sports", "Athlete showcase", "Roster"], v: "Sports", file: "Podio.html", preview: "screenshots/podio.png" },
         { id: "P-06", title: "JoeyZaZa", desc: "Full brand and e-commerce site for a New York-style sandwich shop in Perth CBD — interactive menu board, Build-A-Boss sandwich builder, Square-powered ordering, and a catering calculator with quote intake.", tags: ["Hospitality", "E-commerce", "Interactive builder"], v: "Hospitality", file: "JoeyZaZa.html", preview: "screenshots/joeyzaza.png" },
@@ -4735,7 +4836,7 @@
           id: "WT-05", short: "Event Microsite", tag: "Design", title: "Event Microsite Template Design",
           desc: "Figma component system → vendor specification → 5 annual events. The design shipped. The self-service workflow did not.",
           marks: ["Figma", "Vendor Mgmt", "Component Design"],
-          file: "blog/EventMicrosite.html", rev: "REV A", pending: true
+          file: "blog/EventMicrosite.html", rev: "REV A"
         }
       ];
 
@@ -4839,7 +4940,7 @@
         if (detailProjects.length > 0 || remaining.length > 0) {
           detailHTML += '<article class="proj-detail placeholder reveal" data-delay="' + (detailProjects.length + 5) + '">' +
             '<div class="detail-header">' +
-            '<span class="detail-num">Details 0' + (detailProjects.length + 6) + '\u20130' + (detailProjects.length + 5 + Math.min(remaining.length, 3)) + '</span>' +
+            '<span class="detail-num">Details ' + String(detailProjects.length + 8).padStart(2, "0") + '–' + String(detailProjects.length + 7 + Math.min(remaining.length, 3)).padStart(2, "0") + '</span>' +
             '<span class="detail-status">● Available</span>' +
             '</div>' +
             '<div class="detail-name">Additional Enterprise Engagements</div>' +
@@ -4910,40 +5011,6 @@
       /* boot */
       if (!location.hash) history.replaceState(null, "", "#/");
       route();
-    })();
-  </script>
-
-  <script>
-    (function () {
-      "use strict";
-      const el = document.querySelector(".b-sub");
-      if (!el) return;
-      const titleEl = el.querySelector(".b-title");
-      if (!titleEl) return;
-
-      const titles = [
-        "Web Architect",
-        "Web Developer",
-        "Frontend Developer",
-        "Fullstack Developer",
-        "Web Designer"
-      ];
-      let idx = 0;
-      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (reduced) return;
-
-      const synced = Array.from(document.querySelectorAll(".rotating-title"));
-
-      setInterval(function () {
-        idx = (idx + 1) % titles.length;
-        document.body.classList.add("is-changing-title");
-
-        setTimeout(function () {
-          titleEl.textContent = titles[idx];
-          synced.forEach(node => node.textContent = titles[idx]);
-          document.body.classList.remove("is-changing-title");
-        }, 350);
-      }, 4000);
     })();
   </script>
 
@@ -5028,6 +5095,16 @@
         });
       }
 
+      function applyResumeLinks() {
+        const pdf = region === "ca"
+          ? "documents/Marho_Eradiri_Web_Architect_Resume_2026_CA_v2.pdf"
+          : "documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf";
+        document.querySelectorAll("[data-resume-link]").forEach(el => {
+          if (el.tagName === "OBJECT") el.setAttribute("data", pdf);
+          else el.setAttribute("href", pdf);
+        });
+      }
+
       function setRegion(next, source) {
         region = next;
         document.documentElement.setAttribute("data-region", next);
@@ -5035,6 +5112,7 @@
         applyText();
         applyBlocks();
         applyControl();
+        applyResumeLinks();
         document.dispatchEvent(new CustomEvent("regionchange", { detail: { region: next, source: source } }));
       }
 
@@ -5056,19 +5134,23 @@
       });
 
       /* ── Stage 2: IP geolocation ──────────────────────────────────
-         Only runs when the heuristic was inconclusive, and only ever
-         upgrades us -> ca. A visitor who chose a region explicitly is
-         never overridden, and a CA result is never flipped back.
+         Runs whenever the visitor has not made an explicit choice, so
+         a VPN or a hardened browser reporting UTC can still be
+         corrected. Only ever promotes us -> ca; a CA result is never
+         flipped back, and an explicit choice is never overridden.
 
-         */
+         Note: this sends the visitor's IP to a third party. The page
+         already makes third-party requests (Google Fonts, GA4); this
+         adds one more, cached in sessionStorage so it happens at most
+         once per tab. The result is deliberately NOT written to
+         localStorage — persisting an inference is what pinned
+         visitors to the wrong edition before. */
       if (!state.deferred) return;
-      if (state.source === "explicit") return;
       let cached = null;
       try { cached = sessionStorage.getItem("me-region-ip"); } catch (e) { }
 
       function upgrade(next) {
         if (next !== "ca" || region === "ca") return;
-        try { localStorage.setItem(KEY, JSON.stringify({ v: "ca", src: "ip" })); } catch (e) { }
         setRegion("ca", "ip");
         const live = document.getElementById("announcer");
         if (live) live.textContent = "Canadian edition applied based on connection location. Use the region control to switch.";
