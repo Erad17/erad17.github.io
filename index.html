@@ -775,13 +775,19 @@
     .section-label {
       font-family: var(--font-mono);
       font-size: var(--fs-2xs);
-      letter-spacing: .3em;
+      letter-spacing: .08em;
       color: var(--ink-faint);
       text-transform: uppercase;
       display: flex;
       align-items: center;
       gap: var(--sp-2);
-      margin: var(--sp-6) 0 var(--sp-3)
+      margin: var(--sp-5) 0 var(--sp-3);
+      padding-bottom: var(--sp-2);
+      border-bottom: 1px solid var(--line-soft)
+    }
+
+    .section-label:first-of-type {
+      margin-top: 0
     }
 
     .section-label::after {
@@ -792,7 +798,8 @@
     }
 
     .section-label .tick {
-      color: var(--cyan)
+      color: var(--amber);
+      margin-right: .3em
     }
 
     .lede {
@@ -1200,113 +1207,6 @@
       100% {
         box-shadow: 0 0 0 0 transparent
       }
-    }
-
-    /* ============ A-02 experience ============ */
-    .timeline {
-      display: grid;
-      gap: var(--sp-4);
-      position: relative;
-      padding-left: var(--sp-4)
-    }
-
-    .timeline::before {
-      content: "";
-      position: absolute;
-      left: 9px;
-      top: 6px;
-      bottom: 6px;
-      width: 1px;
-      background: repeating-linear-gradient(180deg, var(--cyan-soft) 0 6px, transparent 6px 12px)
-    }
-
-    .job {
-      position: relative;
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius);
-      background: var(--paper-2);
-      padding: var(--sp-4);
-      transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out)
-    }
-
-    .job:hover {
-      border-color: var(--cyan-soft);
-      transform: translateX(6px)
-    }
-
-    .job::before {
-      content: "";
-      position: absolute;
-      left: calc(var(--sp-4) * -1 + 4px);
-      top: var(--sp-4);
-      width: 11px;
-      height: 11px;
-      border-radius: 50%;
-      background: var(--amber);
-      border: 2px solid var(--paper)
-    }
-
-    .job-head {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2);
-      align-items: baseline;
-      justify-content: space-between
-    }
-
-    .job h3 {
-      font-family: var(--font-serif);
-      font-size: var(--fs-xl);
-      font-weight: 600;
-      line-height: 1.2
-    }
-
-    .job .org {
-      font-family: var(--font-mono);
-      font-size: var(--fs-sm);
-      color: var(--cyan);
-      letter-spacing: .04em;
-      margin-top: 2px
-    }
-
-    .job .dates {
-      font-family: var(--font-mono);
-      font-size: var(--fs-xs);
-      color: var(--amber);
-      border: 1px solid var(--amber);
-      padding: .2em .6em;
-      border-radius: 2px;
-      letter-spacing: .1em;
-      white-space: nowrap
-    }
-
-    .job .loc {
-      font-family: var(--font-mono);
-      font-size: var(--fs-2xs);
-      color: var(--ink-faint);
-      letter-spacing: .16em;
-      text-transform: uppercase;
-      margin-top: var(--sp-1)
-    }
-
-    .job ul {
-      margin-top: var(--sp-3);
-      padding-left: 1.1em;
-      display: grid;
-      gap: var(--sp-1);
-      color: var(--ink-soft);
-      font-size: var(--fs-sm)
-    }
-
-    .job ul li::marker {
-      color: var(--cyan)
-    }
-
-    .job .job-tags {
-      margin-top: var(--sp-3);
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--sp-2)
     }
 
     /* ============ A-04 skills ============ */
@@ -2009,26 +1909,6 @@
     }
 
     /* ── A-03 Prototype Gallery ── */
-    .section-label {
-      font-family: var(--font-mono);
-      font-size: var(--fs-2xs);
-      letter-spacing: .08em;
-      color: var(--ink-faint);
-      text-transform: uppercase;
-      margin: var(--sp-5) 0 var(--sp-3);
-      padding-bottom: var(--sp-2);
-      border-bottom: 1px solid var(--line-soft);
-    }
-
-    .section-label:first-of-type {
-      margin-top: 0;
-    }
-
-    .section-label .tick {
-      color: var(--amber);
-      margin-right: .3em;
-    }
-
     .gallery-intro {
       font-size: var(--fs-sm);
       color: var(--ink-soft);
@@ -2608,178 +2488,6 @@
       color: var(--amber)
     }
 
-    .hire-form {
-      display: none
-    }
-
-    .f-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: var(--sp-4)
-    }
-
-    @media (max-width:700px) {
-      .f-grid {
-        grid-template-columns: 1fr
-      }
-    }
-
-    .field {
-      display: grid;
-      gap: var(--sp-1)
-    }
-
-    .field label {
-      font-family: var(--font-mono);
-      font-size: var(--fs-xs);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-      color: var(--ink-soft)
-    }
-
-    .field label .req {
-      color: var(--amber)
-    }
-
-    .field input,
-    .field select,
-    .field textarea {
-      width: 100%;
-      background: var(--paper);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius);
-      padding: .75em 1em;
-      transition: border-color var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out)
-    }
-
-    .field textarea {
-      min-height: 120px;
-      resize: vertical;
-      font-family: var(--font-mono);
-      font-size: var(--fs-sm)
-    }
-
-    .field input:focus,
-    .field select:focus,
-    .field textarea:focus {
-      outline: none;
-      border-color: var(--cyan);
-      box-shadow: 0 0 0 3px var(--cyan-faint)
-    }
-
-    .field.invalid input,
-    .field.invalid select,
-    .field.invalid textarea {
-      border-color: var(--danger);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 18%, transparent)
-    }
-
-    .field-error {
-      font-family: var(--font-mono);
-      font-size: var(--fs-2xs);
-      color: var(--danger);
-      letter-spacing: .06em;
-      display: none
-    }
-
-    .field.invalid .field-error {
-      display: block
-    }
-
-    .consent-row {
-      display: flex;
-      gap: var(--sp-3);
-      align-items: flex-start;
-      border: 1px dashed var(--line);
-      border-radius: var(--radius);
-      padding: var(--sp-3)
-    }
-
-    .switch {
-      width: 38px;
-      height: 20px;
-      border: 1.5px solid var(--line);
-      border-radius: 99px;
-      position: relative;
-      transition: all var(--dur-2) var(--ease-out);
-      flex-shrink: 0;
-      margin-top: 2px
-    }
-
-    .switch::after {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 12px;
-      height: 12px;
-      border-radius: 50%;
-      background: var(--ink-faint);
-      transition: all var(--dur-2) var(--ease-spring)
-    }
-
-    .consent-row.checked .switch {
-      border-color: var(--amber);
-      background: color-mix(in srgb, var(--amber) 16%, transparent)
-    }
-
-    .consent-row.checked .switch::after {
-      left: 20px;
-      background: var(--amber)
-    }
-
-    .consent-row p {
-      font-size: var(--fs-sm);
-      color: var(--ink-soft)
-    }
-
-    .consent-row p b {
-      color: var(--ink)
-    }
-
-    .form-status {
-      font-family: var(--font-mono);
-      font-size: var(--fs-xs);
-      letter-spacing: .06em;
-      min-height: 1.4em
-    }
-
-    .form-status.err {
-      color: var(--danger)
-    }
-
-    .success-panel {
-      display: grid;
-      gap: var(--sp-4);
-      justify-items: center;
-      text-align: center;
-      padding: var(--sp-6) var(--sp-4);
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius);
-      background: var(--paper-2)
-    }
-
-    .success-panel h3 {
-      font-family: var(--font-serif);
-      font-size: var(--fs-2xl)
-    }
-
-    .success-panel h3:focus-visible {
-      outline: none
-    }
-
-    .success-panel p {
-      color: var(--ink-soft);
-      max-width: 52ch
-    }
-
-    .ref-no {
-      font-family: var(--font-mono);
-      font-size: var(--fs-lg);
-      color: var(--cyan);
-      letter-spacing: .14em
-    }
-
     /* ============ consent sheet ============ */
     .consent-scrim {
       position: fixed;
@@ -2846,7 +2554,7 @@
     }
 
     .consent-status {
-      font-family: var(--mono);
+      font-family: var(--font-mono);
       font-size: var(--fs-xs);
       color: var(--ink-soft);
       border: 1px dashed var(--line);
@@ -3817,9 +3525,6 @@
                   data-title="Event Microsite Template Design">Microsite Walkthrough</a>
                 <a href="blog/EditorialWorkFlow.html" class="js-viewer-link" data-file="blog/EditorialWorkFlow.html"
                   data-title="Editorial Workflow Automation">Editorial Workflow</a>
-                <a href="documents/acca-estate-operating-plan.html" class="js-viewer-link"
-                  data-file="documents/acca-estate-operating-plan.html" data-title="ACCA Estate Operating Plan">Sample
-                  Operating Plan (ACCA)</a>
               </div>
             </article>
 
@@ -4366,6 +4071,11 @@
       const viewerScrim = $("#viewerScrim"), viewerPanel = $("#viewerPanel"), viewerFrame = $("#viewerFrame"), viewerTitle = $("#viewerTitle"), viewerClose = $("#viewerClose"), viewerOpenTab = $("#viewerOpenTab"), viewerPrev = $("#viewerPrev"), viewerNext = $("#viewerNext"), viewerCounter = $("#viewerCounter");
       let viewerIdx = -1, walkerIdx = -1, docSetKey = null, docIdx = -1, lastViewerTrigger = null;
 
+      /* Viewer navigation set: projects with a local prototype file. TA Help Desk
+         (file: null — its demo is external) is excluded so Prev/Next never
+         dead-ends, and the counter matches the builds actually viewable. */
+      const VIEWABLE = PROJECTS.filter(p => p.file);
+
       /* document sets — detail cards open their documents as paginated modals */
       const DOC_SETS = {
         dolphin: {
@@ -4395,7 +4105,7 @@
         lastViewerTrigger = document.activeElement;
         docSetKey = null;
         docIdx = -1;
-        viewerIdx = PROJECTS.findIndex(p => p.file === file);
+        viewerIdx = VIEWABLE.findIndex(p => p.file === file);
         walkerIdx = WALKTHROUGHS.findIndex(w => w.file === file);
         if (walkerIdx >= 0 && WALKTHROUGHS[walkerIdx].pending) {
           viewerFrame.src = '';
@@ -4440,7 +4150,7 @@
       }
       function updateViewerNav() {
         if (viewerIdx >= 0) {
-          const total = PROJECTS.length;
+          const total = VIEWABLE.length;
           const pos = viewerIdx + 1;
           viewerCounter.textContent = pos + " / " + total;
           viewerPrev.disabled = viewerIdx <= 0;
@@ -4464,9 +4174,8 @@
       function navigateViewer(dir) {
         if (viewerIdx >= 0) {
           const next = viewerIdx + dir;
-          if (next < 0 || next >= PROJECTS.length) return;
-          const p = PROJECTS[next];
-          if (!p.file) return;
+          if (next < 0 || next >= VIEWABLE.length) return;
+          const p = VIEWABLE[next];
           viewerIdx = next;
           walkerIdx = -1;
           viewerFrame.src = p.file;
