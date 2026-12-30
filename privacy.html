@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blueprint">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Privacy & Cookie Notice · Marho Eradiri</title>
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <style>
+    :root {
+      --paper: #0b1d33; --paper-2: #0e2440; --ink: #e9f2fa; --ink-soft: #9fb6cc;
+      --ink-faint: #6b84a0; --cyan: #6fd3f2; --amber: #ffc255; --line: rgba(233,242,250,.22);
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      --sans: "IBM Plex Sans", system-ui, sans-serif;
+      --serif: "Fraunces", Georgia, serif;
+    }
+    html[data-theme="vellum"] {
+      --paper: #f3efe4; --paper-2: #ece6d6; --ink: #14283f; --ink-soft: #3f5872;
+      --ink-faint: #6a7f94; --cyan: #0d7ea6; --amber: #b25e00; --line: rgba(20,40,63,.3);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.6; padding: 2rem 1.2rem 4rem; }
+    .sheet { max-width: 860px; margin: 0 auto; }
+    header { border: 1px solid var(--line); background: var(--paper-2); border-radius: 6px; padding: 1.2rem 1.4rem; margin-bottom: 1.6rem; }
+    h1 { font-family: var(--serif); font-size: 1.6rem; line-height: 1.2; }
+    .sub { font-family: var(--mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); margin-top: .5rem; }
+    .sub b { color: var(--amber); }
+    h2 { font-family: var(--mono); font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--cyan); margin: 1.8rem 0 .7rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+    p, li { color: var(--ink-soft); margin-bottom: .6rem; }
+    p b, li b, td b { color: var(--ink); }
+    ul { padding-left: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .84rem; margin: .6rem 0 1rem; }
+    th { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+    td { padding: .5rem; border-bottom: 1px solid rgba(233,242,250,.1); color: var(--ink-soft); vertical-align: top; }
+    html[data-theme="vellum"] td { border-bottom-color: rgba(20,40,63,.15); }
+    code { font-family: var(--mono); font-size: .82em; color: var(--cyan); }
+    a { color: var(--cyan); }
+    .note { border-left: 3px solid var(--amber); background: var(--paper-2); padding: .8rem 1rem; border-radius: 0 4px 4px 0; font-size: .88rem; margin: 1rem 0; }
+    footer { margin-top: 2.4rem; font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; color: var(--ink-faint); }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header>
+      <h1>Privacy &amp; Cookie Notice</h1>
+      <p class="sub">Version <b>1.1</b> · effective 2026-12-15 · applies to erad17.github.io and its subpaths</p>
+    </header>
+
+    <p>This portfolio is a static site. It sets <b>no non-essential storage and makes no third-party requests
+      before you choose</b>. A consent sheet on first visit offers three categories — Preferences, Analytics,
+      Prototype fonts — plus Accept all / Reject non-essential. Rejecting leaves the site fully functional.
+      You can reopen the sheet anytime via <b>Privacy &amp; cookies</b> in the footer.</p>
+
+    <h2>§1 · What is set, by whom, for how long</h2>
+    <table>
+      <tr><th>Name</th><th>Type / provider</th><th>Purpose</th><th>Duration</th><th>Category</th></tr>
+      <tr><td><code>me-consent</code></td><td>localStorage · first-party</td><td>Records your consent choices, policy version, timestamp, GPC state</td><td>Until cleared or policy version change</td><td>Necessary</td></tr>
+      <tr><td><code>me-theme</code></td><td>localStorage · first-party</td><td>Remembers blueprint/vellum theme choice</td><td>Until cleared</td><td>Preferences (only if consented)</td></tr>
+      <tr><td><code>me-region</code></td><td>localStorage · first-party</td><td>Remembers US/CA edition choice</td><td>Until cleared</td><td>Preferences (only if consented)</td></tr>
+      <tr><td><code>_ga</code></td><td>Cookie · Google Analytics 4</td><td>Distinguishes visitors for aggregate traffic reporting</td><td>60 days</td><td>Analytics (only if consented)</td></tr>
+      <tr><td><code>_ga_G-5BJQJR1T50</code></td><td>Cookie · Google Analytics 4</td><td>Session/state for GA4</td><td>60 days</td><td>Analytics (only if consented)</td></tr>
+      <tr><td>Google Fonts requests</td><td>Network · Google (no cookies)</td><td>Webfonts inside interactive prototype builds only; system fonts otherwise</td><td>Per request</td><td>Prototype fonts (only if consented)</td></tr>
+    </table>
+    <p>The portfolio shell, documentation and walkthroughs <b>self-host all webfonts</b> (SIL OFL 1.1); they make no
+      font requests to third parties. Server-side, Google Analytics 4 retains <b>event data 2 months and user data
+      2 months</b>; Google Signals and ad personalization are disabled. GitHub Pages, as host, processes request
+      logs (including IP) to serve the site.</p>
+    <p class="note"><b>No other cookies, pixels, or trackers.</b> No advertising, no social embeds, no third-party
+      consent platform, no fingerprinting. The region edition is chosen by your explicit choice or an offline
+      browser timezone/language heuristic — never by IP geolocation.</p>
+
+    <h2>§2 · Your choices &amp; signals</h2>
+    <ul>
+      <li><b>Accept all / Reject non-essential / Save choices</b> on the consent sheet; choices persist in
+        <code>me-consent</code> and are re-requested when the policy version changes. Reopening the sheet shows
+        your recorded choice and timestamp, so you always see what you previously decided.</li>
+      <li><b>Esc or clicking the scrim</b> dismisses the sheet as a rejection of non-essential categories (recorded).</li>
+      <li><b>Global Privacy Control (GPC):</b> honored as a rejection of non-essential processing on first visit;
+        an explicit later accept overrides it and is recorded as an override.</li>
+      <li><b>No sale or sharing:</b> we do not sell or share personal information, so no opt-out link is required;
+        analytics runs as a service-provider purpose with signals disabled. GPC is honored as a preference signal.</li>
+      <li>With Preferences off, theme/region choices live for the page session only and are not written to storage.</li>
+    </ul>
+
+    <h2>§3 · Jurisdiction notes</h2>
+    <ul>
+      <li><b>United States (state privacy laws, e.g. CPRA):</b> this notice is the notice at collection. We do not
+        sell or share personal information; the footer opt-out and GPC are honored as preference signals.</li>
+      <li><b>Canada (PIPEDA; Quebec Law 25):</b> non-essential storage and analytics require your manifest consent,
+        obtained by the consent sheet before any such processing; refusal carries no penalty.</li>
+      <li><b>EU/UK (ePrivacy + GDPR):</b> non-essential cookies/storage and analytics load only after consent
+        (Art. 6(1)(a) GDPR). Necessary storage is limited to the consent record. Self-hosted fonts avoid
+        third-party IP transfers. You may withdraw consent anytime via the footer sheet; withdrawal does not
+        affect prior lawful processing.</li>
+    </ul>
+
+    <h2>§4 · Rights &amp; contact</h2>
+    <p>Access, erasure, restriction, objection, portability, and withdrawal of consent: email
+      <a href="mailto:meradiri@gmail.com">meradiri@gmail.com</a>. Analytics-side deletion requests (GA4 user data)
+      are actioned on request. This site is not directed to children and collects no account or contact data
+      beyond what you email us.</p>
+
+    <h2>§5 · Changes</h2>
+    <p>Material changes bump the policy version in <code>me-consent</code> and re-present the consent sheet.
+      Current version and effective date appear at the top of this notice.</p>
+
+    <footer>
+      Marho Eradiri · meradiri@gmail.com · <a href="index.html">portfolio</a> ·
+      engineering walkthrough: <a href="blog/PrivacyConsent.html">Privacy &amp; Consent Engineering</a>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("me-theme");
+        document.documentElement.setAttribute("data-theme", t === "vellum" ? "vellum" : "blueprint");
+      } catch (e) { }
+    })();
+  </script>
+</body>
+</html>
