@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="blueprint">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Walkthrough 06 · Privacy & Consent Engineering · Marho Eradiri</title>
+  <link rel="stylesheet" href="../assets/fonts/fonts.css">
+  <style>
+    :root {
+      --paper: #0b1d33; --paper-2: #0e2440; --paper-3: #122c4d;
+      --ink: #e9f2fa; --ink-soft: #9fb6cc; --ink-faint: #6b84a0;
+      --cyan: #6fd3f2; --cyan-soft: rgba(111,211,242,.35); --amber: #ffc255;
+      --line: rgba(233,242,250,.22); --line-soft: rgba(233,242,250,.1);
+      --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+      --sans: "IBM Plex Sans", system-ui, sans-serif;
+      --serif: "Fraunces", Georgia, serif;
+    }
+    html[data-theme="vellum"] {
+      --paper: #f3efe4; --paper-2: #ece6d6; --paper-3: #e4dcc7;
+      --ink: #14283f; --ink-soft: #3f5872; --ink-faint: #6a7f94;
+      --cyan: #0d7ea6; --cyan-soft: rgba(13,126,166,.4); --amber: #b25e00;
+      --line: rgba(20,40,63,.3); --line-soft: rgba(20,40,63,.14);
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--sans); font-size: 15px; line-height: 1.65; padding: 2rem 1.2rem 4rem; }
+    .sheet { max-width: 880px; margin: 0 auto; }
+    .title-block { display: flex; justify-content: space-between; gap: 1rem; border: 1px solid var(--line); background: var(--paper-2); border-radius: 6px; padding: 1.2rem 1.4rem; margin-bottom: 1.4rem; flex-wrap: wrap; }
+    h1 { font-family: var(--serif); font-size: 1.7rem; line-height: 1.2; }
+    .sheet-id { font-family: var(--mono); font-size: .7rem; letter-spacing: .12em; color: var(--ink-soft); text-align: right; line-height: 1.9; }
+    .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; border: 1px dashed var(--line); border-radius: 6px; padding: .8rem 1rem; margin-bottom: 1.6rem; font-size: .8rem; }
+    .meta span { display: block; font-family: var(--mono); font-size: .62rem; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-faint); }
+    .meta strong { color: var(--ink-soft); font-weight: 500; }
+    h2 { font-family: var(--mono); font-size: .8rem; letter-spacing: .18em; text-transform: uppercase; color: var(--cyan); margin: 1.9rem 0 .7rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+    p, li { color: var(--ink-soft); margin-bottom: .65rem; }
+    p b, li b, td b { color: var(--ink); }
+    ul, ol { padding-left: 1.2rem; }
+    table { width: 100%; border-collapse: collapse; font-size: .83rem; margin: .6rem 0 1rem; }
+    th { font-family: var(--mono); font-size: .64rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); text-align: left; padding: .45rem .5rem; border-bottom: 1px solid var(--line); }
+    td { padding: .5rem; border-bottom: 1px solid var(--line-soft); color: var(--ink-soft); vertical-align: top; }
+    code { font-family: var(--mono); font-size: .82em; color: var(--cyan); }
+    pre { font-family: var(--mono); font-size: .76rem; line-height: 1.7; background: var(--paper-2); border: 1px solid var(--line-soft); border-radius: 6px; padding: .9rem 1rem; overflow-x: auto; color: var(--ink-soft); margin: .6rem 0 1rem; }
+    .callout { border-left: 3px solid var(--amber); background: var(--paper-2); padding: .8rem 1rem; border-radius: 0 4px 4px 0; font-size: .88rem; margin: 1rem 0; }
+    .pass { color: #7ee0a3; font-family: var(--mono); }
+    html[data-theme="vellum"] .pass { color: #1c7a45; }
+    a { color: var(--cyan); }
+    footer { margin-top: 2.4rem; font-family: var(--mono); font-size: .7rem; letter-spacing: .08em; color: var(--ink-faint); }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <div class="title-block">
+      <h1>Privacy &amp; Consent Engineering</h1>
+      <div class="sheet-id">WALKTHROUGH 06 OF 06<br>SHEET WT-2026-06<br>REV A</div>
+    </div>
+    <div class="meta">
+      <div><span>Project</span><strong>Portfolio shell + documentation</strong></div>
+      <div><span>Role</span><strong>Design + engineering</strong></div>
+      <div><span>Date</span><strong>2026-12-15</strong></div>
+      <div><span>Stack</span><strong>Vanilla JS · Playwright · GA4 · self-hosted OFL fonts</strong></div>
+    </div>
+
+    <h2>§ The Problem</h2>
+    <p>The portfolio shipped with Google Analytics 4 loading unconditionally in <code>&lt;head&gt;</code> and webfonts
+      pulled from Google. That sets analytics cookies and transfers visitor IPs <b>before any choice</b> — which
+      fails prior-consent requirements (EU/UK ePrivacy + GDPR, Quebec Law 25), weakens US state-law notice/opt-out
+      posture, and contradicts the site's own privacy claims. The fix had to be real, not a banner bolted onto
+      unchanged loading behavior.</p>
+
+    <h2>§ Decisions Ledger</h2>
+    <table>
+      <tr><th>Decision</th><th>Rejected alternative</th><th>Why</th></tr>
+      <tr><td><b>Dynamic gtag injection after analytics consent</b></td><td>Google Consent Mode v2; unconditional load</td><td>Consent Mode still sends cookieless pings (IP transfer) pre-consent. Dynamic load means <b>zero Google requests</b> before choice — provable in tests.</td></tr>
+      <tr><td><b>Self-built CMP</b> (consent sheet in site furniture)</td><td>Third-party CMP script</td><td>A CMP would add another third-party script + cookies to a site whose claim is minimal third-party exposure. Focus-trapped dialog, AA contrast, both themes, reduced-motion.</td></tr>
+      <tr><td><b>No "Do Not Sell or Share" footer button</b></td><td>CPRA boilerplate opt-out link</td><td>No sale or sharing occurs, so no opt-out link is required; the notice states it plainly. A sell-data opt-out on a portfolio confuses more than it protects. Reopening the sheet instead shows the recorded choice + timestamp (confirmation), and never overwrites it.</td></tr>
+      <tr><td><b>Two-layer UX:</b> one-tap Accept all / equally prominent Reject; granular checkboxes collapsed under "Customize choices"; consequence line states what rejecting changes</td><td>Pre-checked boxes ("ready to go"); hidden or dimmed reject</td><td>Pre-ticked consent is invalid (CJEU Planet49; Quebec manifest consent). The one-tap accept is the frictionless path that stays lawful; equal prominence avoids dark-pattern asymmetry. Customize reflects current state and resets collapsed on each open.</td></tr>
+      <tr><td><b>Viewer reload on any font-choice change</b> (grant or revoke); focus trap uses <code>checkVisibility()</code></td><td>Reload on grant only; <code>getClientRects()</code> visibility test</td><td>An open prototype must drop loaded fonts when consent is revoked, not keep them until next open. Chromium hides closed <code>&lt;details&gt;</code> via <code>content-visibility</code>, so rect-based visibility tests mis-report hidden controls.</td></tr>
+      <tr><td><b>GPC = auto-reject</b>, explicit accept overrides (recorded)</td><td>Ignoring GPC; banner-only</td><td>GPC is a opt-out preference signal (CPRA) and a consent signal elsewhere; honoring it by default is the privacy-positive reading. Override stays possible and auditable in the record.</td></tr>
+      <tr><td><b>Esc / scrim = recorded reject</b></td><td>Silent dismissal</td><td>Dismissal must not leave processing in an ambiguous state; reject is the safe default and is written to the record.</td></tr>
+      <tr><td><b>Versioned consent record</b> <code>me-consent {v,ts,choices,gpc,override}</code></td><td>Boolean flag</td><td>Policy bumps re-prompt; timestamp + version make the record meaningful; the record itself is the only necessary storage.</td></tr>
+      <tr><td><b>Preferences-off = session-only memory</b></td><td>Writing anyway; sessionStorage</td><td>Theme/region choices still work for the visit but touch no storage; granted later, memory flushes to localStorage.</td></tr>
+      <tr><td><b>Prototype fonts as own category</b>, same-origin consent read, system fallback, iframe reload on grant</td><td>Self-hosting ~20 prototype families; ungated loading</td><td>Prototypes carry distinct design systems; gating keeps their identity when consented and degrades gracefully when not, with no pre-consent requests.</td></tr>
+      <tr><td><b>Self-hosted latin woff2 union (18 files, OFL 1.1)</b> for shell/docs/walkthroughs</td><td>Google Fonts links</td><td>Removes the font IP transfer entirely (LG-Munich-class issue), independent of consent.</td></tr>
+      <tr><td><b>GA4 hardening:</b> signals off, ad personalization off, <code>anonymize_ip</code>, <code>cookie_flags SameSite=Lax;Secure</code>, <code>cookie_expires 5184000</code> (60 days)</td><td>Default config</td><td>Analytics as service-provider purpose, not advertising; cookie life matches the disclosed retention story.</td></tr>
+      <tr><td><b>Console retention: events 2 months, users 2 months</b> (manual admin step, documented)</td><td>14-month defaults</td><td>Storage limitation; user-level data is the more sensitive half and buys nothing for aggregate portfolio reporting.</td></tr>
+      <tr><td><b>Region heuristic stays offline</b> (timezone/language); no IP geolocation</td><td>ipwho.is Stage 2 (removed)</td><td>Auto-switch without third-party IP leakage. First-party VPS geo service is a parked upgrade, not a launch dependency.</td></tr>
+    </table>
+
+    <h2>§ Consent State Machine</h2>
+    <pre>first visit ──► sheet shown (GPC? pre-reject + note)
+   │ accept / reject / save / Esc / scrim
+   ▼
+record me-consent {v:2, ts, choices, gpc, override}
+   ▼
+apply(): analytics? inject gtag (hardened)
+         preferences? flush memory → localStorage
+         protofonts? reload open viewer iframe
+returning visit, v matches ──► silent apply (no sheet)
+returning visit, v differs ──► re-prompt
+footer "Privacy & cookies" / "Do Not Sell or Share" ──► reopen / apply reject</pre>
+
+    <h2>§ Storage & Request Inventory</h2>
+    <table>
+      <tr><th>Item</th><th>Category</th><th>When</th><th>Life</th></tr>
+      <tr><td><code>me-consent</code> (localStorage)</td><td>Necessary</td><td>Always</td><td>Until cleared / version bump</td></tr>
+      <tr><td><code>me-theme</code>, <code>me-region</code> (localStorage)</td><td>Preferences</td><td>Only if consented</td><td>Until cleared</td></tr>
+      <tr><td><code>_ga</code>, <code>_ga_G-5BJQJR1T50</code> (cookies)</td><td>Analytics</td><td>Only if consented</td><td>60 days</td></tr>
+      <tr><td>Google Fonts requests (prototypes only)</td><td>Prototype fonts</td><td>Only if consented</td><td>Per request</td></tr>
+      <tr><td>GA4 server-side event + user data</td><td>Analytics</td><td>Only if consented</td><td>2 months / 2 months</td></tr>
+    </table>
+    <p>Shell, documentation and walkthroughs make <b>no third-party font requests</b>. Host request logs
+      (GitHub Pages) remain, as with any static host, and are disclosed in the notice.</p>
+
+    <h2>§ Assertion Suite</h2>
+    <p><code>node scripts/consent-e2e.mjs</code> — Playwright over local HTTP, fresh contexts per scenario:
+      <span class="pass">31/31 assertions passing</span> (2026-12-15). Groups:</p>
+    <ul>
+      <li><b>Pre-consent silence (01–07):</b> zero Google requests on first load; sheet shown; modal semantics; reject recorded; no GA after reject or reload.</li>
+      <li><b>Dismissal & access (08–10):</b> Esc = recorded reject; focus trap wraps; reopening shows the recorded confirmation and checkbox state.</li>
+      <li><b>Consented analytics (11–14):</b> gtag loads; signals/ad-personalization off; 60-day cookie expiry + Secure flag in config; preferences-on persists theme.</li>
+      <li><b>Preference gating (15–17):</b> preferences-off blocks theme and region storage while UI still responds; granular save honored.</li>
+      <li><b>GPC (18–21):</b> auto-reject recorded, note visible, no GA; explicit accept overrides and is recorded.</li>
+      <li><b>Versioning & fonts (22–24):</b> policy bump re-prompts; no Google font requests; offline region heuristic works pre-consent without storage writes.</li>
+      <li><b>Prototype gating (25–26, 29–31):</b> rejected prototype makes no font requests and has zero loaded
+        FontFaces; granted prototype loads them; after revoke, a reopened prototype loads no Google fonts.
+        FontFaceSet checks prove rendering state, not just network silence.</li>
+      <li><b>Surfaces (27–28):</b> notice reachable with inventory; WT-06 tab opens this walkthrough.</li>
+    </ul>
+    <p class="callout"><b>Honest test note:</b> cookie <i>setting</i> is not asserted over plain HTTP because the
+      hardened <code>Secure</code> flag correctly prevents it there; the config values are asserted instead.
+      On HTTPS the cookies set with the disclosed 60-day life.</p>
+
+    <h2>§ Limits</h2>
+    <ul>
+      <li>Consent record is client-side; there is no server-side consent audit log (static host). Sufficient for this scale; a hosted CMP would add one.</li>
+      <li>Prototypes opened standalone without a consent record render system fonts until consent is given on the portfolio.</li>
+      <li>Offline region heuristic misses VPNs/UTC-hardened browsers; toggle and <code>/ca/</code> remain the explicit paths.</li>
+      <li>GA4 retention is a console setting (manual step); the tag cannot enforce it.</li>
+    </ul>
+
+    <footer>
+      Notice: <a href="../privacy.html">privacy.html</a> · <a href="../index.html">portfolio</a> ·
+      parked upgrade: first-party geo on Coolify (see .plans/geo-hardening-later.md, dev-only)
+    </footer>
+  </div>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("me-theme");
+        document.documentElement.setAttribute("data-theme", t === "vellum" ? "vellum" : "blueprint");
+      } catch (e) { }
+    })();
+  </script>
+</body>
+</html>

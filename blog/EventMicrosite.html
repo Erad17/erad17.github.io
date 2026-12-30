@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      background-color: white;
+      /* Ensure the iframe has a white background */
+    }
+  </style>
+</head>
+
+<body>
+  <!DOCTYPE html>
+  <html lang="en" data-theme="blueprint">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Walkthrough 05 · Event Microsite Template Design · Marho Eradiri</title>
+    <style>
+      :root {
+        --paper: #0b1d33;
+        --paper-2: #0e2440;
+        --paper-3: #122c4d;
+        --ink: #e9f2fa;
+        --ink-soft: #9fb6cc;
+        --ink-faint: #6b84a0;
+        --line: rgba(233, 242, 250, .28);
+        --line-soft: rgba(233, 242, 250, .13);
+        --cyan: #6fd3f2;
+        --cyan-soft: rgba(111, 211, 242, .35);
+        --cyan-faint: rgba(111, 211, 242, .12);
+        --amber: #ffc255;
+        --amber-deep: #e8a020;
+        --amber-ink: #081527;
+        --accent: #ffc255;
+        --callout-bg: #0e2440;
+        --mono: 'SF Mono', 'Cascadia Code', 'Consolas', 'Monaco', monospace;
+        --text: 'Georgia', 'Times New Roman', serif;
+        --sans: 'Helvetica Neue', 'Arial', sans-serif;
+        --gap: 1.5rem;
+        --col: 680px;
+        --shadow: 0 1px 4px rgba(0, 0, 0, .06);
+        color-scheme: dark;
+      }
+
+      [data-theme="vellum"] {
+        --paper: #f3efe4;
+        --paper-2: #ece6d6;
+        --paper-3: #e4dcc7;
+        --ink: #14283f;
+        --ink-soft: #3f5872;
+        --ink-faint: #6a7f94;
+        --line: rgba(20, 40, 63, .34);
+        --line-soft: rgba(20, 40, 63, .16);
+        --cyan: #0d7ea6;
+        --cyan-soft: rgba(13, 126, 166, .4);
+        --cyan-faint: rgba(13, 126, 166, .1);
+        --amber: #b25e00;
+        --amber-deep: #8f4b00;
+        --amber-ink: #fff8ec;
+        --accent: #b25e00;
+        --callout-bg: #ffffff;
+        --shadow: 0 18px 44px rgba(60, 50, 20, .18);
+        color-scheme: light;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font-family: var(--text);
+        line-height: 1.6;
+        font-size: 16px;
+        -webkit-font-smoothing: antialiased;
+        transition: background .2s, color .2s;
+      }
+
+      .sheet {
+        max-width: 820px;
+        margin: 2rem auto 4rem;
+        padding: 3rem 2.5rem;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        box-shadow: var(--shadow);
+        transition: background .2s, border-color .2s;
+      }
+
+      .title-block {
+        border-bottom: 2px solid var(--ink);
+        padding-bottom: 1.25rem;
+        margin-bottom: 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 1rem;
+        transition: border-color .2s;
+      }
+
+      .title-block h1 {
+        font-family: var(--sans);
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+      }
+
+      .title-block .sheet-id {
+        font-family: var(--mono);
+        font-size: .75rem;
+        color: var(--ink-soft);
+        text-align: right;
+        line-height: 1.4;
+        transition: color .2s;
+      }
+
+      .meta {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: .5rem 2rem;
+        font-family: var(--mono);
+        font-size: .7rem;
+        color: var(--ink-soft);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        margin-bottom: 2.5rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--line);
+        transition: color .2s, border-color .2s;
+      }
+
+      .meta span {
+        display: block;
+      }
+
+      .meta strong {
+        display: block;
+        color: var(--ink);
+        font-size: .8rem;
+        transition: color .2s;
+      }
+
+      h2 {
+        font-family: var(--sans);
+        font-size: .85rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--ink);
+        margin: 2.5rem 0 .75rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid var(--line);
+        transition: color .2s, border-color .2s;
+      }
+
+      h2:first-of-type {
+        border-top: none;
+        margin-top: 0;
+        padding-top: 0;
+      }
+
+      p {
+        margin-bottom: 1rem;
+        max-width: var(--col);
+      }
+
+      .figure {
+        margin: 1.5rem 0 2rem;
+        max-width: var(--col);
+      }
+
+      .figure img {
+        width: 100%;
+        height: auto;
+        border: 1px solid var(--line);
+        display: block;
+
+        <｜DSML｜parameter name="newString" string="true">border: 1px solid var(--line);
+        display: block;
+        transition: border-color .2s;
+      }
+
+      .figure .caption {
+        font-family: var(--mono);
+        font-size: .65rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--ink-faint);
+        margin-top: .5rem;
+        transition: color .2s;
+      }
+
+      .figure-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin: 1.5rem 0 2rem;
+        max-width: var(--col);
+      }
+
+      .figure-row .figure {
+        margin: 0;
+      }
+
+      .callout {
+        background: var(--callout-bg);
+        border: 1px solid var(--line);
+        padding: 1.25rem 1.5rem;
+        margin: 1.5rem 0;
+        max-width: var(--col);
+        transition: background .2s, border-color .2s;
+      }
+
+      .callout p {
+        margin-bottom: .5rem;
+      }
+
+      .callout p:last-child {
+        margin-bottom: 0;
+      }
+
+      .callout .label {
+        font-family: var(--mono);
+        font-size: .65rem;
+        text-transform: uppercase;
+        letter-spacing: .06em;
+        color: var(--ink-faint);
+        margin-bottom: .5rem;
+        transition: color .2s;
+      }
+
+      .metrics {
+        display: flex;
+        gap: 1.5rem;
+        flex-wrap: wrap;
+        margin: 1.5rem 0;
+        font-family: var(--mono);
+        font-size: .75rem;
+      }
+
+      .metrics .metric {
+        border: 1px solid var(--line);
+        padding: .75rem 1rem;
+        background: var(--callout-bg);
+        transition: background .2s, border-color .2s;
+      }
+
+      .metrics .metric .value {
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: var(--accent);
+        display: block;
+        transition: color .2s;
+      }
+
+      .metrics .metric .label {
+        font-size: .65rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--ink-soft);
+        transition: color .2s;
+      }
+
+      blockquote {
+        border-left: 3px solid var(--line);
+        padding-left: 1rem;
+        margin: 1rem 0 1.5rem;
+        color: var(--ink-soft);
+        font-style: italic;
+        max-width: var(--col);
+        transition: color .2s, border-color .2s;
+      }
+
+      table {
+        width: 100%;
+        max-width: var(--col);
+        border-collapse: collapse;
+        margin: 1.5rem 0;
+        font-family: var(--mono);
+        font-size: .75rem;
+      }
+
+      table th {
+        text-align: left;
+        font-size: .65rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--ink-soft);
+        padding: .5rem .75rem;
+        border-bottom: 2px solid var(--ink);
+        transition: color .2s, border-color .2s;
+      }
+
+      table td {
+        padding: .5rem .75rem;
+        border-bottom: 1px solid var(--line);
+        vertical-align: top;
+        transition: border-color .2s;
+      }
+
+      code {
+        font-family: var(--mono);
+        font-size: .85em;
+        background: var(--callout-bg);
+        padding: .1em .3em;
+        border: 1px solid var(--line);
+        transition: background .2s, border-color .2s;
+      }
+
+      .back-link {
+        display: inline-block;
+        margin-top: 2rem;
+        font-family: var(--mono);
+        font-size: .7rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        color: var(--ink-soft);
+        text-decoration: none;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: .25rem;
+        transition: color .2s, border-color .2s;
+      }
+
+      .back-link:hover {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+
+      .sheet-footer {
+        margin-top: 3rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--line);
+        font-family: var(--mono);
+        font-size: .65rem;
+        color: var(--ink-faint);
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        display: flex;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: .5rem;
+        transition: color .2s, border-color .2s;
+      }
+
+      .theme-toggle {
+        position: fixed;
+        top: 1rem;
+        right: 1rem;
+        background: var(--callout-bg);
+        border: 1px solid var(--line);
+        color: var(--ink);
+        font-family: var(--mono);
+        font-size: .65rem;
+        text-transform: uppercase;
+        letter-spacing: .04em;
+        padding: .4rem .75rem;
+        cursor: pointer;
+        transition: background .2s, border-color .2s, color .2s;
+        z-index: 10;
+      }
+
+      .theme-toggle:hover {
+        border-color: var(--accent);
+        color: var(--accent);
+      }
+
+      @media (max-width: 600px) {
+        .sheet {
+          padding: 1.5rem;
+          margin: 1rem;
+        }
+
+        .title-block {
+          flex-direction: column;
+          align-items: flex-start;
+        }
+
+        .meta {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .metrics {
+          flex-direction: column;
+        }
+
+        .figure-row {
+          grid-template-columns: 1fr;
+        }
+
+        table {
+          font-size: .65rem;
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+
+    <button class="theme-toggle" onclick="toggleTheme()" aria-label="Toggle dark mode">◐ Theme</button>
+
+    <div class="sheet">
+
+      <div class="title-block">
+        <h1>Event Microsite Template Design</h1>
+        <div class="sheet-id">
+          WALKTHROUGH 05 OF 05<br>
+          SHEET WT-2026-05<br>
+          REV A
+        </div>
+      </div>
+
+      <div class="meta">
+        <div><span>Project</span><strong>Casualty Actuarial Society</strong></div>
+        <div><span>Role</span><strong>Web Development Analyst / Web Designer</strong></div>
+        <div><span>Period</span><strong>11/2021 – 10/2025</strong></div>
+        <div><span>Drawn by</span><strong>Marho Eradiri</strong></div>
+        <div><span>Date</span><strong>08.2026</strong></div>
+        <div><span>Scale</span><strong>1 : 1</strong></div>
+      </div>
+
+      <h2>§ The Problem</h2>
+      <p>
+        CAS ran multiple events per year. Spring Meetings, Annual Meetings, seminars, professional education sessions.
+        Before I arrived, the event page was a calendar entry with an agenda table and program documents. No marketing.
+        No unique look. No registration flow designed for conversion.
+      </p>
+      <p>
+        For an organization whose members attend conferences as a core professional obligation, the event page was the
+        primary touchpoint. It was treated like a utility.
+      </p>
+
+      <h2>§ What I Built</h2>
+      <p>
+        I designed a reusable microsite template in Figma. The template had seven sections: hero with registration CTA,
+        pricing table, tabbed schedule, keynote speakers, hotel booking, sponsors, and special events. Each section was
+        a self-contained component with defined spacing, typography, and responsive behavior.
+      </p>
+      <p>
+        I wrote a component specification document for the vendor. Every section was documented: what it does, what
+        content it needs, how it behaves at each breakpoint. The vendor built the template from this spec.
+      </p>
+      <p>
+        The template launched across 5 annual events. Each event team could populate the template with their own content
+        — speaker names, pricing tiers, schedule days — without touching the design.
+      </p>
+      <p>
+        The design shipped. The workflow did not. The template stayed in IT's hands. Marketing never got the
+        self-service component I had designed. They still needed IT to build each event page. But the template was
+        reusable, and 5 events shipped with it.
+      </p>
+
+      <figure style="margin:1.4rem 0;border:1px solid rgba(111,211,242,.35);border-radius:6px;overflow:hidden;background:rgba(111,211,242,.06)">
+        <img src="../documents/graphics/microsite.png"
+          alt="Full-page capture of the shipped CAS event microsite homepage: hero with registration CTA, pricing, tabbed schedule, speakers, hotel booking, sponsors, and special events sections"
+          loading="lazy" style="width:100%;display:block">
+        <figcaption style="padding:.7rem .9rem;font-size:.8rem;line-height:1.5;opacity:.85">
+          FIG. 05-A — Full-page capture of the shipped microsite homepage: the surviving artifact of this template.
+          The Figma source is no longer accessible; this capture of the vendor-built page is what members saw.
+          Spec-vs-shipped gaps are discussed in § Judgment Call.
+        </figcaption>
+      </figure>
+
+      <h2>§ Judgment Call</h2>
+      <p>
+        I chose to design the template and write the spec rather than build it myself. CAS had an external development
+        vendor. I had seen the vendor soften previous specifications during implementation. I wrote the spec with exact
+        measurements — spacing, typography, component behavior — so there was less room for interpretation.
+      </p>
+      <p>
+        The vendor still softened the design. The shipped template was structurally sound but the visual details did not
+        match the Figma file. The gap between what I specified and what shipped was real. But the template worked. Five
+        events launched with it. It is still in production.
+      </p>
+
+      <div class="callout">
+        <div class="label">Technical Stack</div>
+        <p>Figma (design system, component specification) · WordPress (CMS) · Vendor-managed implementation · HTML/CSS
+          (specification details)</p>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Before</th>
+            <th>After</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Event page</td>
+            <td>Calendar entry with agenda table</td>
+            <td>Full marketing microsite with registration, speakers, sponsors</td>
+          </tr>
+          <tr>
+            <td>Design consistency</td>
+            <td>Each event built ad hoc</td>
+            <td>One template, 5 events</td>
+          </tr>
+          <tr>
+            <td>Speaker visibility</td>
+            <td>Text in agenda</td>
+            <td>Speaker cards with photo, name, title, organization</td>
+          </tr>
+          <tr>
+            <td>Sponsor integration</td>
+            <td>None</td>
+            <td>Tiered logo display with sponsorship CTA</td>
+          </tr>
+          <tr>
+            <td>Registration</td>
+            <td>Buried in page</td>
+            <td>Pricing table, primary CTA, Early Bird vs. Regular</td>
+          </tr>
+          <tr>
+            <td>Mobile</td>
+            <td>Agenda table did not scale</td>
+            <td>Responsive template across all breakpoints</td>
+          </tr>
+          <tr>
+            <td>Design tool</td>
+            <td>None (ad hoc CMS assembly)</td>
+            <td>Figma (full design system, vendor specification)</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <a href="index.html" class="back-link">← Return to Portfolio</a>
+
+      <div class="sheet-footer">
+        <span>Walkthrough 05 of 05 · WT-2026-05 · REV A</span>
+        <span>Marho Eradiri · WEB ARCHITECT · DC METRO AREA</span>
+        <span>ISSUED FOR HIRING REVIEW — NOT A TEMPLATE</span>
+      </div>
+
+    </div>
+
+    <script>
+      const TK = "me-theme";
+      let saved = null; try { saved = localStorage.getItem(TK); } catch (e) { }
+      if (saved) {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+
+      function toggleTheme() {
+        const current = document.documentElement.getAttribute("data-theme");
+        const next = current === "vellum" ? "blueprint" : "vellum";
+        document.documentElement.setAttribute("data-theme", next);
+        try { localStorage.setItem(TK, next); } catch (e) { }
+      }
+
+      /* When embedded in the portfolio viewer, the back-link closes the modal instead of navigating the iframe */
+      document.addEventListener("click", e => {
+        const link = e.target.closest(".back-link");
+        if (!link) return;
+        if (window.self !== window.top) {
+          e.preventDefault();
+          window.parent.postMessage({ type: "close-viewer" }, "*");
+        }
+      });
+    </script>
+
+  </body>
+
+  </html>
+
+  <script>
+
+  </script>
+</body>
+
+</html>
