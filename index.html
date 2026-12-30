@@ -2,27 +2,16 @@
 <html lang="en" data-theme="blueprint">
 
 <head>
-  <!-- Google tag (gtag.js) -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-5BJQJR1T50"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag() { dataLayer.push(arguments); }
-    gtag('js', new Date());
-
-    gtag('config', 'G-5BJQJR1T50');
-  </script>
-
+  <!-- Analytics (GA4) is consent-gated: loaded dynamically by the consent
+       module only after explicit analytics consent. No Google request of any
+       kind before that. See privacy.html and blog/PrivacyConsent.html. -->
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow, noai, noimageai">
   <meta name="description"
-    content="Marho Eradiri — Web Architect, Washington DC Metro Area — available in Toronto, Ottawa and Montréal. 10 years across WordPress, Drupal, Wagtail/Django, GA4 and accessibility. Portfolio drawing set CV-2026-01.">
+    content="Marho Eradiri — Web Architect. Remote-first, Eastern Time. 10 years across WordPress, Drupal, Wagtail/Django, GA4 and accessibility. Portfolio drawing set CV-2026-01.">
   <title>Marho Eradiri — Web Architect · Portfolio Set CV-2026-01</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"
-    rel="stylesheet">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
 
   <script>
     /* ============================================================
@@ -34,22 +23,38 @@
        already applied when the first pixel is painted — no flash of
        the wrong edition, no layout shift from swapped text.
 
-       Precedence (highest first):
-         1. ?region=ca|us  — explicit; persisted; locks the value
-         2. localStorage   — an explicit choice made via the toggle
-         3. heuristic      — IANA timezone / language region (offline)
-         4. IP geolocation — stage 2, promotes us -> ca only
-         5. default        — "us"
+        Precedence (highest first):
+          1. ?region=ca|us  — explicit; persisted; locks the value
+          2. localStorage   — an explicit choice made via the toggle
+          3. heuristic      — IANA timezone / language region (offline)
+          4. default        — "us"
 
-       Only a human choice is ever persisted. Caching the heuristic
-       pinned visitors to whichever region they happened to arrive
-       from first, which is the opposite of what it was for.
-       ============================================================ */
+        No network inference: no IP geolocation, no third-party calls.
+        The offline heuristic only reads browser timezone/language;
+        VPNs and UTC-hardened browsers fall through to the default.
+        Only a human choice is ever persisted.
+        ============================================================ */
     (function () {
       var KEY = "me-region";
 
-      /* Canonical zones plus the legacy Canada/* aliases that some
-         engines still return unresolved. */
+      function readExplicit() {
+        try {
+          var o = JSON.parse(localStorage.getItem(KEY) || "null");
+          if (o && o.src === "explicit" && (o.v === "ca" || o.v === "us")) return o.v;
+        } catch (e) { }
+        return window.__MEM_REGION__ || null;
+      }
+      function prefsOK() {
+        try { var c = JSON.parse(localStorage.getItem("me-consent") || "null"); return !!(c && c.choices && c.choices.preferences); } catch (e) { return false; }
+      }
+      function writeExplicit(v) {
+        if (prefsOK()) { try { localStorage.setItem(KEY, JSON.stringify({ v: v, src: "explicit" })); } catch (e) { } }
+        else { window.__MEM_REGION__ = v; }
+      }
+
+      /* Offline heuristic: IANA timezone, then language region. No network
+         call, no IP exposure. VPNs and UTC-hardened browsers fall through
+         to the default; the toggle and /ca/ path always override. */
       var CA_ZONES = {};
       ("America/Toronto America/Vancouver America/Edmonton America/Winnipeg " +
         "America/Regina America/Halifax America/St_Johns America/Moncton " +
@@ -64,25 +69,10 @@
         "Canada/East-Saskatchewan")
         .split(" ").forEach(function (z) { CA_ZONES[z] = 1; });
 
-      /* Zones that carry no location information. A hardened browser
-         reports UTC wherever the person actually is, so treating UTC
-         as a real answer would pin a Canadian visitor to the US. */
       function isOpaqueZone(tz) {
         return !tz || /^(UTC|UCT|GMT|Zulu|Etc\/)/i.test(tz);
       }
 
-      function readExplicit() {
-        try {
-          var o = JSON.parse(localStorage.getItem(KEY) || "null");
-          if (o && o.src === "explicit" && (o.v === "ca" || o.v === "us")) return o.v;
-        } catch (e) { }
-        return null;
-      }
-      function writeExplicit(v) {
-        try { localStorage.setItem(KEY, JSON.stringify({ v: v, src: "explicit" })); } catch (e) { }
-      }
-
-      /* "ca" | "us" | null (null = genuinely no signal) */
       function heuristic() {
         try {
           var tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -105,14 +95,9 @@
       if (param === "ca" || param === "us") writeExplicit(param);
 
       var explicit = readExplicit();
-      var region, source;
-      if (explicit) {
-        region = explicit; source = "explicit";
-      } else {
-        var guess = heuristic();
-        region = guess || "us";
-        source = guess ? "heuristic" : "default";
-      }
+      var guess = explicit ? null : heuristic();
+      var region = explicit || guess || "us";
+      var source = explicit ? "explicit" : (guess ? "heuristic" : "default");
 
       document.documentElement.setAttribute("data-region", region);
       document.documentElement.lang = region === "ca" ? "en-CA" : "en-US";
@@ -125,10 +110,9 @@
         document.documentElement.setAttribute("data-theme", theme === "vellum" ? "vellum" : "blueprint");
       } catch (e) { }
 
-      /* Stage 2 runs whenever the visitor has not made an explicit
-         choice — the heuristic can be fooled by a VPN or a hardened
-         browser, and the IP check is the only way to recover. */
-      window.__REGION__ = { region: region, source: source, deferred: !explicit };
+      /* Region: explicit (?region=, /ca/, toggle) wins; otherwise the
+         offline heuristic; otherwise US. No IP geolocation anywhere. */
+      window.__REGION__ = { region: region, source: source };
     })();
   </script>
   <style>
@@ -2343,93 +2327,6 @@
       }
     }
 
-    /* ============ A-05 resume ============ */
-    .contact-grid {
-      display: grid;
-      grid-template-columns: minmax(270px, 340px) 1fr;
-      gap: var(--sp-5);
-      align-items: start
-    }
-
-    @media (max-width:860px) {
-      .contact-grid {
-        grid-template-columns: 1fr
-      }
-    }
-
-    .c-aside {
-      display: grid;
-      gap: var(--sp-3)
-    }
-
-    .c-card {
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius);
-      background: var(--paper-2);
-      padding: var(--sp-4);
-      display: grid;
-      gap: var(--sp-2)
-    }
-
-    .c-card h3 {
-      font-family: var(--font-serif);
-      font-size: var(--fs-lg);
-      font-weight: 600;
-      margin-bottom: var(--sp-1)
-    }
-
-    .c-card dl {
-      display: grid;
-      gap: var(--sp-2)
-    }
-
-    .c-card dt {
-      font-family: var(--font-mono);
-      font-size: var(--fs-2xs);
-      letter-spacing: .2em;
-      color: var(--ink-faint);
-      text-transform: uppercase
-    }
-
-    .c-card dd {
-      font-family: var(--font-mono);
-      font-size: var(--fs-sm)
-    }
-
-    .c-card dd a {
-      color: var(--cyan);
-      text-decoration: none;
-      border-bottom: 1px dashed var(--cyan-soft)
-    }
-
-    .c-card dd a:hover {
-      color: var(--amber);
-      border-color: var(--amber)
-    }
-
-    .resume-embed {
-      border: var(--border-w) solid var(--line);
-      border-radius: var(--radius);
-      background: var(--paper-2);
-      overflow: hidden;
-      min-height: 500px
-    }
-
-    .resume-pdf {
-      width: 100%;
-      height: 75vh;
-      min-height: 500px;
-      border: none;
-      display: block
-    }
-
-    @media (max-width:860px) {
-      .resume-pdf {
-        height: 55vh;
-        min-height: 350px
-      }
-    }
-
     /* ============ A-05 graphics slideshow ============ */
     .graphics-toggle {
       display: grid;
@@ -2883,6 +2780,136 @@
       letter-spacing: .14em
     }
 
+    /* ============ consent sheet ============ */
+    .consent-scrim {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 10, 22, .6);
+      backdrop-filter: blur(3px);
+      z-index: 110
+    }
+
+    .consent-sheet {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: var(--sp-4);
+      z-index: 120;
+      width: min(560px, calc(100vw - 2rem));
+      max-height: 80vh;
+      overflow-y: auto;
+      background: var(--paper-2);
+      border: 1px solid var(--cyan-soft);
+      border-radius: 12px;
+      padding: var(--sp-4);
+      box-shadow: var(--sheet-shadow);
+      animation: consentUp var(--dur-2) var(--ease-out)
+    }
+
+    @keyframes consentUp {
+      from { opacity: 0; transform: translateX(-50%) translateY(14px); }
+      to { opacity: 1; transform: translateX(-50%) translateY(0); }
+    }
+
+    .consent-sheet[hidden],
+    .consent-scrim[hidden] {
+      display: none !important
+    }
+
+    .consent-sheet h2 {
+      font-family: var(--font-mono);
+      font-size: var(--fs-sm);
+      letter-spacing: .24em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      margin-bottom: var(--sp-2)
+    }
+
+    .consent-lede {
+      font-size: var(--fs-sm);
+      color: var(--ink-soft);
+      margin-bottom: var(--sp-2)
+    }
+
+    .consent-gpc {
+      font-size: var(--fs-xs);
+      color: var(--amber);
+      border-left: 2px solid var(--amber);
+      padding-left: var(--sp-2);
+      margin-bottom: var(--sp-2)
+    }
+
+    .consent-effect {
+      font-size: var(--fs-xs);
+      color: var(--ink-faint);
+      margin-bottom: var(--sp-3)
+    }
+
+    .consent-status {
+      font-family: var(--mono);
+      font-size: var(--fs-xs);
+      color: var(--ink-soft);
+      border: 1px dashed var(--line);
+      border-radius: var(--radius);
+      padding: .5em .7em;
+      margin-bottom: var(--sp-2)
+    }
+
+    .consent-custom { margin-top: var(--sp-3); }
+
+    .consent-custom summary {
+      font-family: var(--font-mono);
+      font-size: var(--fs-xs);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      cursor: pointer;
+      padding: .3em 0
+    }
+
+    .consent-custom .consent-cats { margin-top: var(--sp-2); }
+
+    .consent-cats {
+      display: grid;
+      gap: var(--sp-2);
+      margin-bottom: var(--sp-3)
+    }
+
+    .consent-cat {
+      display: flex;
+      gap: var(--sp-2);
+      align-items: baseline;
+      font-size: var(--fs-sm);
+      color: var(--ink-soft);
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      padding: var(--sp-2)
+    }
+
+    .consent-cat input {
+      accent-color: var(--amber);
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      transform: translateY(2px)
+    }
+
+    .consent-cat b {
+      color: var(--ink)
+    }
+
+    .consent-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--sp-2)
+    }
+
+    .site-footer .f-links {
+      display: flex;
+      gap: var(--sp-2);
+      flex-wrap: wrap
+    }
+
     /* ============ 404 / footer / drawer / toast ============ */
     .nf {
       display: grid;
@@ -3279,7 +3306,7 @@
         <img class="b-portrait" src="profile.PNG" alt="Marho Eradiri" loading="lazy">
         <div class="b-sub">
           <span class="b-title">Web Architect</span>
-          <span class="b-loc" data-copy="railLoc">DC Metro Area</span>
+          <span class="b-loc" data-copy="railLoc">Remote · Eastern Time</span>
         </div>
       </div>
       <div class="rail-title">Sheet Index · CV-2026-01</div>
@@ -3309,7 +3336,7 @@
       </div>
       <div class="rail-foot">
         <strong>Marho Eradiri</strong><br>
-        <span data-copy="railFootLoc">WASHINGTON DC METRO AREA</span><br>
+        <span data-copy="railFootLoc">US CITIZEN</span><br>
         <a href="mailto:meradiri@gmail.com" style="color:var(--cyan);text-decoration:none">meradiri@gmail.com</a><br>
         <span data-copy="railFootHours">REMOTE · ET HOURS (flexible)</span>
       </div>
@@ -3358,8 +3385,8 @@
           <div class="cover">
             <div class="meta-row reveal">
               <span class="tag" data-copy="setTag">SHEET A-01 · CV-2026-01</span>
-              <span class="tag tag-amber" data-copy="openTag">OPEN TO WEB DEVELOPER ROLES</span>
-              <span class="mono-note" data-copy="coverLoc">SCALE 1:1 · DC METRO AREA · REMOTE</span>
+              <span class="tag tag-amber" data-copy="openTag">US CITIZEN</span>
+              <span class="mono-note" data-copy="coverLoc">SCALE 1:1 · REMOTE · EASTERN TIME</span>
             </div>
             <h2 class="reveal" data-delay="1">I build websites where the design intent <em>survives production.</em>
             </h2>
@@ -3413,23 +3440,21 @@
             <div class="cta-row reveal" data-delay="3">
               <a class="btn btn-primary" href="#/work">View Selected Work <span class="arrow"
                   aria-hidden="true">→</span></a>
-              <a class="btn btn-ghost" href="#/experience">View Resume <span class="arrow"
+              <a class="btn btn-ghost" href="mailto:meradiri@gmail.com?subject=Resume%20request">Request Resume <span class="arrow"
                   aria-hidden="true">→</span></a>
             </div>
 
             <div class="avail reveal" data-delay="3" data-us-only>
               <span class="pulse" aria-hidden="true"></span>
               <span style="font-family:var(--font-mono);font-size:var(--fs-sm);letter-spacing:.08em"><b>AVAILABLE
-                  NOW</b> — full-time, contract, or part-time web development roles. Remote-first, Eastern Time,
-                US-based (Washington DC Metro Area).</span>
+                  NOW</b> — full-time, contract, or part-time web development roles. Remote-first, Eastern Time.</span>
             </div>
 
             <div class="avail reveal" data-delay="3" data-ca-only hidden>
               <span class="pulse" aria-hidden="true"></span>
               <span style="font-family:var(--font-mono);font-size:var(--fs-sm);letter-spacing:.08em"><b>AVAILABLE
-                  NOW</b> — full-time, contract, or part-time web development roles. Available to work in Canada; no
-                sponsorship required. Based in Washington, DC — available in Toronto, Ottawa, and Montréal,
-                remote-first on Eastern Time.</span>
+                  NOW</b> — full-time, contract, or part-time web development roles. Canadian citizen; no
+                sponsorship required. Remote-first on Eastern Time, available across Canada.</span>
             </div>
 
             <h2 class="section-label reveal"><span class="tick">§</span> Measurements at a Glance</h2>
@@ -3441,160 +3466,6 @@
                   art, apparel, food, craft, music, outdoors</span>
               </div>
               <div class="stat reveal" data-delay="3"><b>39 CR</b><span>Computer Science + HCI concentration</span>
-              </div>
-            </div>
-          </div>
-          <div class="tblock-slot"></div>
-        </section>
-
-        <!-- A-02 RESUME -->
-        <section class="view" id="view-experience" aria-labelledby="h-exp">
-          <header class="sheet-head reveal">
-            <span class="sheet-no" aria-hidden="true">A-02</span>
-            <div>
-              <h1 id="h-exp" tabindex="-1">Resume</h1>
-              <p class="sheet-sub">FULL CV · A-02 OF CV-2026-01 · CHRONOLOGICAL</p>
-            </div>
-            <span class="sheet-rev tb-rev">REV —</span>
-          </header>
-          <p class="lede reveal" style="margin-bottom:var(--sp-5)">Ten years, four teams — <em>the same standard on
-              every sheet.</em></p>
-          <div class="fit-note reveal" data-ca-only hidden style="margin-bottom:var(--sp-5)">
-            <b>Work authorization</b> — available to work in Canada; no sponsorship or LMIA required. Based in
-            Washington, DC, remote-first on Eastern Time and comfortable with ET/PT overlap for Canadian teams.
-            Available to work from Toronto, Ottawa, or Montréal.
-          </div>
-          <div class="timeline">
-            <article class="job reveal">
-              <div class="job-head">
-                <div>
-                  <h3>Independent Web Architect</h3>
-                  <div class="org">Self-employed · Independent project work</div>
-                </div>
-                <span class="dates">10/2025 → NOW</span>
-              </div>
-              <div class="loc">REMOTE</div>
-              <p style="margin-top:var(--sp-3);color:var(--ink-soft);font-size:var(--fs-sm)">Intentional skill-elevation period: built 10+ fully-operational builds across legal, education, healthcare, and sports verticals, plus e-commerce design prototypes; developed a SPA-to-CMS conversion pipeline (WordPress / Wagtail); active Shopify/Liquid commerce design practice. Returning to staff roles with demonstrably broader CMS architecture and deeper PHP capability.</p>
-              <ul>
-                <li>Designed and built 10+ fully-operational builds across legal, education, healthcare, and sports
-                  verticals — each with multi-step intake workflows, consent-gated submissions, eSignature
-                  integration, and industry-specific copywriting — plus e-commerce design prototypes (designs only,
-                  not operational commerce).</li>
-                <li>Developed a SPA to CMS conversion pipeline enabling rapid deployment of static HTML
-                  builds into production WordPress or Wagtail instances.</li>
-                <li>Active ecommerce prototype development targeting Shopify/Liquid, extending CMS architecture skills
-                  into the commerce platform space.</li>
-              </ul>
-              <div class="job-tags"><span class="tag">Wagtail / Django</span><span class="tag">WordPress</span><span
-                  class="tag">Gutenberg</span><span class="tag">Timber V2 · Twig</span><span
-                  class="tag">Elementor</span><span class="tag">Vue · Vite</span><span class="tag">Shopify ·
-                  Liquid</span><span class="tag">Intake workflows</span><span class="tag">eSignature</span></div>
-            </article>
-            <article class="job reveal" data-delay="1">
-              <div class="job-head">
-                <div>
-                  <h3>Web Development Analyst / Web Designer</h3>
-                  <div class="org">Casualty Actuarial Society — professional membership association</div>
-                </div>
-                <span class="dates">11/2021 – 10/2025</span>
-              </div>
-              <div class="loc">ARLINGTON, VA · HYBRID, THEN FULLY REMOTE</div>
-              <ul>
-                <li>Maintained an 11-site WordPress estate (9-site multisite network + 2 standalone sites; Gutenberg, Elementor, ACF, Classic Editor) — handling content updates, plugin management, security updates, and weekly email membership communications through a helpdesk ticketing system.</li>
-                <li>Higher Logic: produced member email newsletters and membership communications; managed the member community. EventScribe: administration and general support for the staff-owned conference agenda platform.</li>
-                <li>Designed a reusable microsite template adopted across 5 annual signature events; authored a web
-                  component
-                  specification document for vendor handoff and internal stakeholder review. Managed the external
-                  development
-                  vendor through spec, build, QA, and launch — the template remains in production after departure.</li>
-                <li>Identified and remediated a remote script execution vulnerability embedding spam on a live page;
-                  implemented MFA across the user base and forced credential resets across the membership database.
-                  Managed Sucuri WAF, malware scanning, and security hardening.</li>
-                <li>Coached the editorial team to self-publish their quarterly publication through the WordPress admin,
-                  reducing IT helpdesk ticket volume by 60%. Spearheaded Drupal editorial workflow automation.</li>
-                <li>Led the migration of 11 sites from Google Analytics Universal to GA4; built recurring Looker Studio
-                  dashboards for stakeholder reporting. Explored the GA4 Dashboard API to create an in-WordPress admin
-                  reporting plugin.</li>
-                <li>Served as technical bridge between editorial, marketing, IT, and external development vendors —
-                  scoping
-                  work, evaluating proposals, QA'ing deliverables, and translating architectural tradeoffs for
-                  non-technical
-                  stakeholders.</li>
-              </ul>
-              <div class="job-tags"><span class="tag">WordPress</span><span class="tag">Drupal</span><span
-                  class="tag">Higher Logic</span><span class="tag">EventScribe</span><span
-                  class="tag">GA4 · Looker</span><span class="tag">Git · CI/CD</span><span
-                  class="tag">Docker</span><span class="tag">DDEV</span><span class="tag">Pantheon</span><span
-                  class="tag">Twig · Timber v2</span><span class="tag">ACF Fields</span><span
-                  class="tag">Gutenberg</span><span class="tag">Elementor</span></div>
-            </article>
-            <article class="job reveal" data-delay="2">
-              <div class="job-head">
-                <div>
-                  <h3>Webmaster</h3>
-                  <div class="org">Special Olympics</div>
-                </div>
-                <span class="dates">06/2019 – 03/2021</span>
-              </div>
-              <div class="loc">WASHINGTON, D.C.</div>
-              <ul>
-                <li>Managed the Inclusive Health Center redesign and supported the third-party development agency
-                  through delivery.</li>
-                <li>Responsible for regular analytics reporting via Google Analytics and Python.</li>
-                <li>Maintained and published content via a proprietary CMS on a fixed editorial cadence.</li>
-              </ul>
-              <div class="job-tags"><span class="tag">CMS publishing</span><span class="tag">GA reporting</span><span
-                  class="tag">Redesign delivery</span></div>
-            </article>
-            <article class="job reveal" data-delay="3">
-              <div class="job-head">
-                <div>
-                  <h3>Web Developer / Digital Marketing Specialist</h3>
-                  <div class="org">American Road &amp; Transportation Builders Association (ARTBA)</div>
-                </div>
-                <span class="dates">06/2017 – 12/2018</span>
-              </div>
-              <div class="loc">WASHINGTON, D.C.</div>
-              <ul>
-                <li>Created, designed, and managed WordPress websites leveraging HTML, CSS, and JavaScript.</li>
-                <li>Tracked, analyzed, and reported via Google Analytics and Google Tag Manager.</li>
-                <li>Managed SaaS tools (MailChimp, Zapier, Eventbrite); managed A/V and PPC campaigns for events and
-                  conferences.</li>
-                <li>Liaised with staff and external stakeholders gathering requirements for web projects.</li>
-              </ul>
-              <div class="job-tags"><span class="tag">WordPress</span><span class="tag">GA · GTM</span><span
-                  class="tag">Email / automation</span><span class="tag">PPC</span></div>
-            </article>
-          </div>
-
-          <h2 class="section-label reveal"><span class="tick">§</span> Download PDF</h2>
-          <div class="contact-grid">
-            <aside class="c-aside reveal">
-              <div class="c-card">
-                <h3>Download</h3>
-                <p style="font-size:var(--fs-sm);color:var(--ink-soft);margin-bottom:var(--sp-3)">
-                  PDF version of the full resume — suitable for printing, attaching to applications, or filing.
-                </p>
-                <a class="btn btn-primary" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank" download>
-                  Download Resume <span class="arrow" aria-hidden="true">↓</span>
-                </a>
-              </div>
-            </aside>
-            <div class="reveal" data-delay="1" style="display:grid;gap:var(--sp-3);align-content:start">
-              <div class="resume-embed">
-                <object data="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link type="application/pdf" class="resume-pdf" aria-label="Resume PDF">
-                  <p>Your browser doesn't support embedded PDFs.
-                    <a href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank">Download the resume instead</a>.
-                  </p>
-                </object>
-              </div>
-              <div style="display:flex;gap:var(--sp-3);flex-wrap:wrap">
-                <a class="btn btn-primary" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank" download>
-                  Download <span class="arrow" aria-hidden="true">↓</span>
-                </a>
-                <a class="btn btn-ghost" href="documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf" data-resume-link target="_blank">
-                  Open in New Tab <span class="arrow" aria-hidden="true">→</span>
-                </a>
               </div>
             </div>
           </div>
@@ -3625,6 +3496,8 @@
                 Architecture</button>
               <button class="wt-tab" role="tab" aria-selected="false" data-wt="4" id="wtTab4">Event
                 Microsite</button>
+              <button class="wt-tab" role="tab" aria-selected="false" data-wt="5" id="wtTab5">Privacy &amp;
+                Consent</button>
             </div>
             <article class="wt-card" id="wtCard" aria-labelledby="wtCardTitle">
               <div class="p-top">
@@ -3950,41 +3823,7 @@
               </div>
             </article>
 
-            <!-- Detail 07 · Estate Operations Console — reference build -->
-            <article class="proj-detail reveal" data-delay="5">
-              <div class="detail-header">
-                <span class="detail-num">Detail 07</span>
-                <span class="detail-status">● Reference build</span>
-              </div>
-              <div class="detail-name">Estate Operations Console — ACCA (reference build)</div>
-              <div class="detail-stack"><span>Vanilla JS · Zero Deps</span><span>Queue Board</span><span>Calendar
-                  Rail</span><span>Link-Integrity Gate</span><span>Publish Pre-flight</span><span>Audit Trail</span></div>
-              <div class="detail-narrative">A single-file reference build of the operating model for a five-property
-                association estate: an edit-request queue with triage classes, an editorial-calendar rail (the
-                <strong>Dec 31 early-bird window verified live</strong>), a link-integrity gate seeded with audited
-                expired URLs, a <strong>five-check publish pre-flight</strong> that blocks publishing until desktop,
-                mobile, forms, tracking and redirects are confirmed, and an audit trail of every action. Mock feeds
-                with honest evidence tags (<strong>VERIFIED 12-14 / PRIOR 12-11</strong>) — it demonstrates the
-                in-house half of the vendor line: the work I absorb before it becomes agency backlog. Phase 2 parked:
-                directory eligibility ledger, rollover sweep automation.</div>
-              <div class="detail-deliverables-label">Deliverables</div>
-              <ul class="detail-deliverables">
-                <li>Queue board + triage</li>
-                <li>Calendar rail</li>
-                <li>Link-integrity gate</li>
-                <li>Publish pre-flight</li>
-                <li>Audit trail</li>
-                <li>Evidence tags</li>
-              </ul>
-              <div class="detail-links">
-                <a href="documents/acca-estate-console.html" class="js-viewer-link"
-                  data-file="documents/acca-estate-console.html" data-title="Estate Operations Console">Open
-                  Console</a>
-                <a href="documents/acca-estate-operating-plan.html" class="js-viewer-link"
-                  data-file="documents/acca-estate-operating-plan.html" data-title="ACCA Estate Operating Plan">Operating
-                  Plan</a>
-              </div>
-            </article>
+            <!-- Detail 07 removed: Estate Operations Console is an internal reference build, not published. -->
 
           </div>
 
@@ -4038,9 +3877,13 @@
 
       <footer class="site-footer">
         <span>© 2026 Marho Eradiri · <span class="rotating-title">Web Architect</span> · <span
-            data-copy="footLoc">WASHINGTON DC METRO AREA</span> ·
+            data-copy="footLoc">REMOTE · EASTERN TIME</span> ·
           DRAWING SET <span data-copy="setNo">CV-2026-01</span></span>
         <span class="f-amber">ISSUED FOR HIRING REVIEW</span>
+        <span class="f-links">
+          <button class="icon-btn js-consent-open" type="button">Privacy &amp; cookies</button>
+          <a class="icon-btn" href="privacy.html">Notice</a>
+        </span>
       </footer>
     </div>
   </div>
@@ -4085,8 +3928,7 @@
         </div>
       </div>
     </div>
-    <p class="mono-note" style="margin-top:var(--sp-3)">meradiri@gmail.com · <span data-copy="drawerLoc">DC METRO
-        AREA</span></p>
+    <p class="mono-note" style="margin-top:var(--sp-3)">meradiri@gmail.com · <span data-copy="drawerLoc">REMOTE · EASTERN TIME</span></p>
     <div class="region-ctl" role="group" aria-label="Hiring region"
       style="margin-top:var(--sp-3);display:flex;justify-content:space-between;align-items:center;gap:var(--sp-3)">
       <span class="mono-note">HIRING REGION</span>
@@ -4144,6 +3986,165 @@
       sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
   </div>
 
+  <!-- consent sheet -->
+  <div class="consent-scrim" id="consentScrim" hidden></div>
+  <section class="consent-sheet" id="consentSheet" role="dialog" aria-modal="true" aria-labelledby="consentTitle" hidden>
+    <h2 id="consentTitle">Privacy &amp; cookies</h2>
+    <p class="consent-lede">This portfolio sets no non-essential storage and makes no third-party requests before
+      you choose. Analytics (Google Analytics 4) loads only if you accept; interactive prototype builds load Google
+      Fonts only if you allow. <a href="privacy.html">Read the notice</a>.</p>
+    <p class="consent-gpc" id="consentGpc" hidden>Global Privacy Control detected — non-essential processing is off
+      unless you explicitly accept.</p>
+    <p class="consent-status" id="consentStatus" hidden></p>
+    <p class="consent-effect">Rejecting keeps everything working: prototypes use system fonts, analytics stays off,
+      and theme/region choices last for the visit only.</p>
+    <div class="consent-actions">
+      <button class="btn btn-primary" id="consentAccept" type="button">Accept all</button>
+      <button class="btn btn-ghost" id="consentReject" type="button">Reject non-essential</button>
+    </div>
+    <details class="consent-custom">
+      <summary>Customize choices</summary>
+      <div class="consent-cats">
+        <label class="consent-cat"><input type="checkbox" id="ccPrefs">
+          <span><b>Preferences</b> — remember theme &amp; region choice (localStorage).</span></label>
+        <label class="consent-cat"><input type="checkbox" id="ccAnalytics">
+          <span><b>Analytics</b> — Google Analytics 4; cookies 60 days; signals &amp; ad personalization off.</span></label>
+        <label class="consent-cat"><input type="checkbox" id="ccProtofonts">
+          <span><b>Prototype fonts</b> — Google Fonts inside interactive builds; system fonts otherwise.</span></label>
+      </div>
+      <div class="consent-actions">
+        <button class="btn btn-line" id="consentSave" type="button">Save choices</button>
+      </div>
+    </details>
+  </section>
+
+  <script>
+    /* ============================================================
+       CONSENT MODULE — self-built CMP, no third-party CMP scripts.
+       Categories: preferences (theme/region storage), analytics (GA4),
+       protofonts (Google Fonts inside prototype builds).
+       Necessary storage: the consent record itself (me-consent).
+       No Google request of any kind before analytics consent.
+       Esc / scrim dismissal = reject non-essential (recorded).
+       ============================================================ */
+    (function () {
+      "use strict";
+      var V = 2;
+      var KEY = "me-consent";
+      var $ = function (s) { return document.querySelector(s); };
+      var sheet = $("#consentSheet"), scrim = $("#consentScrim");
+      var cb = { preferences: $("#ccPrefs"), analytics: $("#ccAnalytics"), protofonts: $("#ccProtofonts") };
+      var gpc = navigator.globalPrivacyControl === true;
+      var mem = {};
+      var record = null;
+      try { record = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { }
+      if (record && record.v !== V) record = null;
+
+      function choices() { return record ? record.choices : { preferences: false, analytics: false, protofonts: false }; }
+      function reloadViewer() {
+        var f = document.getElementById("viewerFrame");
+        try { if (f && f.contentWindow && f.contentWindow.location.href !== "about:blank") f.contentWindow.location.reload(); } catch (e) { }
+      }
+      function save(ch, override) {
+        var protoChanged = !record || record.choices.protofonts !== ch.protofonts;
+        record = { v: V, ts: new Date().toISOString(), choices: ch, gpc: gpc, override: !!override };
+        try { localStorage.setItem(KEY, JSON.stringify(record)); } catch (e) { }
+        apply();
+        if (protoChanged) reloadViewer();
+      }
+      function loadGA() {
+        if (window.__gaLoaded) return;
+        window.__gaLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        window.gtag = gtag;
+        gtag("js", new Date());
+        gtag("config", "G-5BJQJR1T50", {
+          allow_google_signals: false,
+          allow_ad_personalization_signals: false,
+          anonymize_ip: true,
+          cookie_flags: "SameSite=Lax;Secure",
+          cookie_expires: 5184000
+        });
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://www.googletagmanager.com/gtag/js?id=G-5BJQJR1T50";
+        document.head.appendChild(s);
+      }
+      function apply() {
+        var ch = choices();
+        if (ch.analytics) loadGA();
+        if (ch.preferences) {
+          try {
+            if (mem.region) localStorage.setItem("me-region", mem.region);
+            if (mem.theme) localStorage.setItem("me-theme", mem.theme);
+          } catch (e) { }
+        }
+        var live = document.getElementById("announcer");
+        if (live) live.textContent = "Privacy choices saved. Analytics " + (ch.analytics ? "on" : "off") + ".";
+      }
+      function prefSet(k, v) {
+        if (choices().preferences) { try { localStorage.setItem(k, v); } catch (e) { } }
+        else { mem[k === "me-region" ? "region" : "theme"] = v; }
+      }
+      window.__prefSet = prefSet;
+
+      var lastF = null;
+      function open() {
+        lastF = document.activeElement;
+        var ch = choices();
+        cb.preferences.checked = ch.preferences;
+        cb.analytics.checked = ch.analytics;
+        cb.protofonts.checked = ch.protofonts;
+        var cust = sheet.querySelector(".consent-custom");
+        if (cust) cust.open = false;
+        var st = $("#consentStatus");
+        if (record) {
+          var c = record.choices;
+          st.textContent = "Recorded " + new Date(record.ts).toLocaleString() + ": Analytics " + (c.analytics ? "on" : "off") +
+            " · Preferences " + (c.preferences ? "on" : "off") + " · Prototype fonts " + (c.protofonts ? "on" : "off") +
+            (record.gpc ? " · GPC honored" : "") + (record.override ? " · explicit GPC override" : "") +
+            ". Change anytime below.";
+          st.hidden = false;
+        } else { st.hidden = true; }
+        $("#consentGpc").hidden = !gpc;
+        sheet.hidden = false; scrim.hidden = false;
+        $("#consentReject").focus();
+      }
+      function close() {
+        sheet.hidden = true; scrim.hidden = true;
+        if (lastF && lastF.focus) lastF.focus();
+      }
+      window.__consent = { open: open, state: function () { return { record: record, gpc: gpc }; } };
+
+      $("#consentAccept").addEventListener("click", function () { save({ preferences: true, analytics: true, protofonts: true }, gpc); close(); });
+      $("#consentReject").addEventListener("click", function () { save({ preferences: false, analytics: false, protofonts: false }); close(); });
+      $("#consentSave").addEventListener("click", function () {
+        save({ preferences: cb.preferences.checked, analytics: cb.analytics.checked, protofonts: cb.protofonts.checked }, gpc && cb.analytics.checked);
+        close();
+      });
+      scrim.addEventListener("click", function () { save({ preferences: false, analytics: false, protofonts: false }); close(); });
+      document.addEventListener("keydown", function (e) {
+        if (sheet.hidden) return;
+        if (e.key === "Escape") { e.preventDefault(); save({ preferences: false, analytics: false, protofonts: false }); close(); return; }
+        if (e.key === "Tab") {
+          var f = Array.from(sheet.querySelectorAll("button, input, a[href], summary")).filter(function (x) { return !x.disabled && (x.checkVisibility ? x.checkVisibility() : x.getClientRects().length); });
+          if (!f.length) return;
+          if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
+        }
+      });
+      document.querySelectorAll(".js-consent-open").forEach(function (b) { b.addEventListener("click", open); });
+
+      if (!record) {
+        if (gpc) save({ preferences: false, analytics: false, protofonts: false });
+        open();
+      } else {
+        apply();
+      }
+    })();
+  </script>
+
   <script>
     (function () {
       "use strict";
@@ -4153,11 +4154,10 @@
       /* data */
       const SHEETS = [
         { id: "cover", num: "A-01", name: "Cover Sheet", route: "#/" },
-        { id: "experience", num: "A-02", name: "Resume", route: "#/experience" },
         { id: "work", num: "A-03", name: "Selected Work", route: "#/work" },
         { id: "skills", num: "A-04", name: "Instruments", route: "#/skills" }
       ];
-      const ROUTES = { "/": "cover", "/cover": "cover", "/experience": "experience", "/skills": "skills", "/work": "work" };
+      const ROUTES = { "/": "cover", "/cover": "cover", "/skills": "skills", "/work": "work" };
 
       const SKILLS = [
         {
@@ -4270,7 +4270,7 @@
       applyTheme(saved === "vellum" ? "vellum" : "blueprint");
       $$(".js-theme").forEach(b => b.addEventListener("click", () => {
         const next = document.documentElement.getAttribute("data-theme") === "vellum" ? "blueprint" : "vellum";
-        applyTheme(next); try { localStorage.setItem(TK, next); } catch (e) { }
+        applyTheme(next); window.__prefSet(TK, next);
         toast(next === "vellum" ? "Vellum mode — daylight drafting." : "Blueprint mode — back to the navy paper.");
       }));
 
@@ -4289,7 +4289,7 @@
           '<div class="tblock-cell"><dt>Name</dt><dd>Marho Eradiri</dd></div>' +
           '<div class="tblock-cell"><dt>Sheet</dt><dd>' + s.num + ' · ' + s.name.toUpperCase() + '</dd></div>' +
           '<div class="tblock-cell"><dt>Set</dt><dd data-copy="setNo">CV-2026-01</dd></div>' +
-          '<div class="tblock-cell"><dt>Auth</dt><dd data-copy="authCell">OPEN TO WEB DEVELOPER ROLES</dd></div>' +
+          '<div class="tblock-cell"><dt>Auth</dt><dd data-copy="authCell">US CITIZEN</dd></div>' +
           '<div class="tblock-cell"><dt>Scale</dt><dd>1:1</dd></div>' +
           '<div class="tblock-cell"><dt>Date</dt><dd>' + dateStr + '</dd></div>' +
           '<div class="tblock-cell"><dt>Revision</dt><dd class="rev tb-rev-cell">—</dd></div>' +
@@ -4324,6 +4324,7 @@
       }
       function route() {
         let h = location.hash.replace(/^#/, ""); if (!h) h = "/"; if (h.length > 1 && h.endsWith("/")) h = h.slice(0, -1);
+        if (h === "/experience") { history.replaceState(null, "", "#/"); h = "/"; }
         const id = ROUTES[h] || null;
         $$(".view").forEach(v => v.classList.remove("is-active"));
         let view, title;
@@ -4837,6 +4838,12 @@
           desc: "Figma component system → vendor specification → 5 annual events. The design shipped. The self-service workflow did not.",
           marks: ["Figma", "Vendor Mgmt", "Component Design"],
           file: "blog/EventMicrosite.html", rev: "REV A"
+        },
+        {
+          id: "WT-06", short: "Privacy & Consent", tag: "Compliance", title: "Privacy & Consent Engineering",
+          desc: "A self-built consent layer: consent-before-load analytics, GPC honoring, versioned consent records, gated prototype fonts, self-hosted type — proven by a Playwright assertion suite.",
+          marks: ["Consent CMP", "GPC", "GA4 Hardening", "Self-hosted Fonts", "Playwright E2E"],
+          file: "blog/PrivacyConsent.html", rev: "REV A"
         }
       ];
 
@@ -4940,7 +4947,7 @@
         if (detailProjects.length > 0 || remaining.length > 0) {
           detailHTML += '<article class="proj-detail placeholder reveal" data-delay="' + (detailProjects.length + 5) + '">' +
             '<div class="detail-header">' +
-            '<span class="detail-num">Details ' + String(detailProjects.length + 8).padStart(2, "0") + '–' + String(detailProjects.length + 7 + Math.min(remaining.length, 3)).padStart(2, "0") + '</span>' +
+            '<span class="detail-num">Details ' + String(detailProjects.length + 7).padStart(2, "0") + '–' + String(detailProjects.length + 6 + Math.min(remaining.length, 3)).padStart(2, "0") + '</span>' +
             '<span class="detail-status">● Available</span>' +
             '</div>' +
             '<div class="detail-name">Additional Enterprise Engagements</div>' +
@@ -5035,16 +5042,16 @@
          element keeps its authored text. */
       const COPY = {
         ca: {
-          railLoc: "DC-BASED · TORONTO / OTTAWA / MONTRÉAL",
-          railFootLoc: "AVAILABLE IN CANADA · NO SPONSORSHIP",
+          railLoc: "REMOTE · EASTERN TIME",
+          railFootLoc: "CANADIAN CITIZEN",
           railFootHours: "REMOTE · ET HOURS",
-          coverLoc: "SCALE 1:1 · WASHINGTON, DC · AVAILABLE IN CANADA",
+          coverLoc: "SCALE 1:1 · REMOTE · EASTERN TIME",
           setTag: "SHEET A-01 · CV-2026-01-CA",
-          openTag: "OPEN TO CANADIAN ROLES",
-          footLoc: "TORONTO · OTTAWA · MONTRÉAL",
+          openTag: "CANADIAN CITIZEN",
+          footLoc: "REMOTE · EASTERN TIME",
           setNo: "CV-2026-01-CA",
-          authCell: "CANADIAN ROLES · NO SPONSORSHIP",
-          drawerLoc: "CANADA"
+          authCell: "CANADIAN CITIZEN",
+          drawerLoc: "REMOTE · EASTERN TIME"
         }
       };
 
@@ -5095,16 +5102,6 @@
         });
       }
 
-      function applyResumeLinks() {
-        const pdf = region === "ca"
-          ? "documents/Marho_Eradiri_Web_Architect_Resume_2026_CA_v2.pdf"
-          : "documents/Marho_Eradiri_Web_Architect_Resume_2026_v2.pdf";
-        document.querySelectorAll("[data-resume-link]").forEach(el => {
-          if (el.tagName === "OBJECT") el.setAttribute("data", pdf);
-          else el.setAttribute("href", pdf);
-        });
-      }
-
       function setRegion(next, source) {
         region = next;
         document.documentElement.setAttribute("data-region", next);
@@ -5112,7 +5109,6 @@
         applyText();
         applyBlocks();
         applyControl();
-        applyResumeLinks();
         document.dispatchEvent(new CustomEvent("regionchange", { detail: { region: next, source: source } }));
       }
 
@@ -5123,7 +5119,7 @@
       document.querySelectorAll(".js-region").forEach(btn => {
         btn.addEventListener("click", () => {
           const next = region === "ca" ? "us" : "ca";
-          try { localStorage.setItem(KEY, JSON.stringify({ v: next, src: "explicit" })); } catch (e) { }
+          window.__prefSet(KEY, JSON.stringify({ v: next, src: "explicit" }));
           setRegion(next, "explicit");
 
           const live = document.getElementById("announcer");
@@ -5133,41 +5129,9 @@
         });
       });
 
-      /* ── Stage 2: IP geolocation ──────────────────────────────────
-         Runs whenever the visitor has not made an explicit choice, so
-         a VPN or a hardened browser reporting UTC can still be
-         corrected. Only ever promotes us -> ca; a CA result is never
-         flipped back, and an explicit choice is never overridden.
-
-         Note: this sends the visitor's IP to a third party. The page
-         already makes third-party requests (Google Fonts, GA4); this
-         adds one more, cached in sessionStorage so it happens at most
-         once per tab. The result is deliberately NOT written to
-         localStorage — persisting an inference is what pinned
-         visitors to the wrong edition before. */
-      if (!state.deferred) return;
-      let cached = null;
-      try { cached = sessionStorage.getItem("me-region-ip"); } catch (e) { }
-
-      function upgrade(next) {
-        if (next !== "ca" || region === "ca") return;
-        setRegion("ca", "ip");
-        const live = document.getElementById("announcer");
-        if (live) live.textContent = "Canadian edition applied based on connection location. Use the region control to switch.";
-      }
-
-      if (cached === "1") { upgrade("ca"); return; }
-      if (cached === "0") return;
-
-      fetch("https://ipwho.is/", { signal: AbortSignal.timeout ? AbortSignal.timeout(1500) : undefined })
-        .then(r => r.ok ? r.json() : null)
-        .then(d => {
-          const code = d && d.country_code;
-          if (!code) throw new Error("no country code");
-          try { sessionStorage.setItem("me-region-ip", code === "CA" ? "1" : "0"); } catch (e) { }
-          upgrade(code === "CA" ? "ca" : "us");
-        })
-        .catch(() => { /* offline, blocked, or rate-limited — stage 1 stands */ });
+      /* Region is explicit-only (?region=, /ca/ path, or the toggle).
+         No IP geolocation: the visitor's IP is never sent to a third
+         party for edition inference. */
     })();
   </script>
 </body>
